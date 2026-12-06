@@ -1,0 +1,120 @@
+import "reflect-metadata";
+import { DataSource } from "typeorm";
+import {
+  User,
+  FinancialAccount,
+  TransactionCategory,
+  Employee,
+  Transaction,
+  EmployeePayment,
+  Purchase,
+  Asset,
+  Attachment,
+  AuditLog,
+  CompanySetting,
+} from "@/entities";
+import { InitialSchema1733500000000 } from "./migrations/1733500000000-InitialSchema";
+import { AddAttachmentExternalUrl1733510000000 } from "./migrations/1733510000000-AddAttachmentExternalUrl";
+import { AddSmtpSettings1733520000000 } from "./migrations/1733520000000-AddSmtpSettings";
+
+const entities = [
+  User,
+  FinancialAccount,
+  TransactionCategory,
+  Employee,
+  Transaction,
+  EmployeePayment,
+  Purchase,
+  Asset,
+  Attachment,
+  AuditLog,
+  CompanySetting,
+];
+
+function createDataSource(): DataSource {
+  const databaseUrl = process.env.DATABASE_URL;
+  const isLocal =
+    !databaseUrl ||
+    databaseUrl.includes("localhost") ||
+    databaseUrl.includes("127.0.0.1");
+
+  return new DataSource({
+    type: "postgres",
+    url: databaseUrl,
+    ssl: isLocal ? false : { rejectUnauthorized: false },
+    synchronize: false,
+    logging: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+    entities,
+    migrations: [
+      InitialSchema1733500000000,
+      AddAttachmentExternalUrl1733510000000,
+      AddSmtpSettings1733520000000,
+    ],
+    extra: {
+      max: 5,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+    },
+  });
+}
+
+const SCHEMA_VERSION = "2026-12-06-smtp-v3";
+
+const globalForDb = globalThis as unknown as {
+  __mentorshipDataSource?: DataSource;
+  __mentorshipInitPromise?: Promise<DataSource>;
+  __mentorshipSchemaVersion?: string;
+};
+
+export function getAppDataSource(): DataSource {
+  if (!globalForDb.__mentorshipDataSource) {
+    globalForDb.__mentorshipDataSource = createDataSource();
+  }
+  return globalForDb.__mentorshipDataSource;
+}
+
+export async function getDataSource(): Promise<DataSource> {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL environment variable is not configured. Please add your Neon PostgreSQL connection string to .env."
+    );
+  }
+
+  if (
+    url.includes("ep-your-project.us-east-2.aws.neon.tech") ||
+    url.includes("postgresql://user:password@")
+  ) {
+    throw new Error(
+      "DATABASE_URL in .env still uses the example placeholder. Replace it with your real Neon PostgreSQL connection string from console.neon.tech."
+    );
+  }
+
+  if (
+    globalForDb.__mentorshipDataSource &&
+    globalForDb.__mentorshipSchemaVersion !== SCHEMA_VERSION
+  ) {
+    const stale = globalForDb.__mentorshipDataSource;
+    globalForDb.__mentorshipDataSource = undefined;
+    globalForDb.__mentorshipInitPromise = undefined;
+    if (stale.isInitialized) {
+      await stale.destroy().catch(() => undefined);
+    }
+  }
+
+  const ds = getAppDataSource();
+  globalForDb.__mentorshipSchemaVersion = SCHEMA_VERSION;
+  if (ds.isInitialized) {
+    return ds;
+  }
+
+  if (!globalForDb.__mentorshipInitPromise) {
+    globalForDb.__mentorshipInitPromise = ds.initialize().catch((err) => {
+      globalForDb.__mentorshipInitPromise = undefined;
+      globalForDb.__mentorshipDataSource = undefined;
+      throw err;
+    });
+  }
+
+  return globalForDb.__mentorshipInitPromise;
+}
