@@ -2,9 +2,12 @@ import { z } from "zod";
 import { getDataSource } from "@/lib/database/data-source";
 import { TABLES } from "@/lib/database/tables";
 import type {
+  Asset,
+  Attachment,
+  EmployeePayment,
+  Purchase,
   Transaction,
   TransactionCategory,
-  Attachment,
   TransactionType,
 } from "@/entities";
 import { fromCents, toCents } from "@/lib/money";
@@ -422,12 +425,6 @@ export async function softDeleteTransaction(id: string, actor: SessionPayload) {
       throw new NotFoundError("Transaction not found");
     }
 
-    if (existing.employeeId || existing.purchaseId) {
-      throw new BadRequestError(
-        "This transaction is linked to an employee payment or purchase. Please delete it from its respective module to keep records synchronized."
-      );
-    }
-
     // Reverse financial impact on account(s)
     const reverseDeltas = computeTransactionDeltas(
       {
@@ -440,6 +437,23 @@ export async function softDeleteTransaction(id: string, actor: SessionPayload) {
     );
 
     await applyBalanceDeltas(manager, reverseDeltas);
+
+    // Cascade soft-delete to linked EmployeePayment or Purchase (+ auto Asset)
+    if (existing.employeeId) {
+      await manager
+        .getRepository<EmployeePayment>(TABLES.EmployeePayment)
+        .softDelete({ transactionId: existing.id });
+    }
+
+    if (existing.purchaseId) {
+      await manager
+        .getRepository<Asset>(TABLES.Asset)
+        .softDelete({ purchaseId: existing.purchaseId });
+      await manager
+        .getRepository<Purchase>(TABLES.Purchase)
+        .softDelete({ id: existing.purchaseId });
+    }
+
     await txRepo.softDelete(existing.id);
 
     await recordAuditLog(manager, {

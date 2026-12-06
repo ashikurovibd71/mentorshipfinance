@@ -220,9 +220,6 @@ export async function deleteCategory(id: string, actor: SessionPayload) {
     if (!existing) {
       throw new NotFoundError("Category not found");
     }
-    if (existing.isSystem) {
-      throw new BadRequestError("Default system categories cannot be deleted");
-    }
 
     existing.isActive = false;
     await repo.save(existing);

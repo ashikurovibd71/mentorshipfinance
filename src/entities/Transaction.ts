@@ -62,7 +62,7 @@ export class Transaction {
   @Column({ name: "account_id", type: "uuid" })
   accountId: string;
 
-  @ManyToOne(() => FinancialAccount, { onDelete: "RESTRICT" })
+  @ManyToOne(() => FinancialAccount, { onDelete: "CASCADE" })
   @JoinColumn({ name: "account_id" })
   account: FinancialAccount;
 
@@ -70,7 +70,7 @@ export class Transaction {
   @Column({ name: "target_account_id", type: "uuid", nullable: true })
   targetAccountId: string | null;
 
-  @ManyToOne(() => FinancialAccount, { onDelete: "RESTRICT", nullable: true })
+  @ManyToOne(() => FinancialAccount, { onDelete: "CASCADE", nullable: true })
   @JoinColumn({ name: "target_account_id" })
   targetAccount: FinancialAccount | null;
 
@@ -89,7 +89,7 @@ export class Transaction {
   @Column({ name: "employee_id", type: "uuid", nullable: true })
   employeeId: string | null;
 
-  @ManyToOne(() => Employee, { onDelete: "SET NULL", nullable: true })
+  @ManyToOne(() => Employee, { onDelete: "CASCADE", nullable: true })
   @JoinColumn({ name: "employee_id" })
   employee: Employee | null;
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDataSource } from "@/lib/database/data-source";
 import { TABLES } from "@/lib/database/tables";
 import type {
+  Attachment,
   Employee,
   EmployeePayment,
   Transaction,
@@ -18,7 +19,7 @@ import { applyBalanceDeltas, computeTransactionDeltas } from "./accounting.core"
 import { recordAuditLog } from "./audit.service";
 import { getCompanySettings } from "./settings.service";
 import { sendEmployeePaymentInvoiceEmail } from "@/lib/email/mailer";
-import { BadRequestError, ConflictError, NotFoundError } from "./errors";
+import { BadRequestError, NotFoundError } from "./errors";
 
 export async function listEmployees(filters?: {
   roleType?: "teacher" | "staff" | "all";
@@ -360,18 +361,69 @@ export async function deleteEmployee(id: string, actor: SessionPayload) {
       throw new NotFoundError("Teacher or employee profile not found");
     }
 
-    const activePayments = await manager
-      .getRepository<EmployeePayment>(TABLES.EmployeePayment)
+    const epRepo = manager.getRepository<EmployeePayment>(TABLES.EmployeePayment);
+    const txRepo = manager.getRepository<Transaction>(TABLES.Transaction);
+
+    // Reverse financial impact of all active payments before cascade delete
+    const activePayments = await epRepo
       .createQueryBuilder("ep")
       .where("ep.employeeId = :id", { id })
       .andWhere("ep.deletedAt IS NULL")
-      .getCount();
+      .getMany();
 
-    if (activePayments > 0) {
-      throw new ConflictError(
-        `Cannot delete "${existing.name}" because ${activePayments} active payment record(s) exist. Reverse those payments first or mark the profile inactive.`
-      );
+    for (const payment of activePayments) {
+      if (payment.transactionId) {
+        const linkedTx = await txRepo.findOne({
+          where: { id: payment.transactionId },
+        });
+        if (linkedTx && !linkedTx.deletedAt) {
+          await applyBalanceDeltas(
+            manager,
+            computeTransactionDeltas(
+              {
+                type: linkedTx.type,
+                amount: linkedTx.amount,
+                accountId: linkedTx.accountId,
+              },
+              true
+            )
+          );
+        }
+      }
     }
+
+    // Clean up attachments & all linked payment/transaction rows (including soft-deleted)
+    const allTxs = await txRepo
+      .createQueryBuilder("tx")
+      .withDeleted()
+      .select(["tx.id"])
+      .where("tx.employeeId = :id", { id })
+      .getMany();
+    const txIds = allTxs.map((t) => t.id);
+
+    if (txIds.length > 0) {
+      await manager
+        .getRepository<Attachment>(TABLES.Attachment)
+        .createQueryBuilder()
+        .delete()
+        .where("entityType = :type AND entityId IN (:...ids)", {
+          type: "transaction",
+          ids: txIds,
+        })
+        .execute();
+    }
+
+    await epRepo
+      .createQueryBuilder()
+      .delete()
+      .where("employeeId = :id", { id })
+      .execute();
+
+    await txRepo
+      .createQueryBuilder()
+      .delete()
+      .where("employeeId = :id", { id })
+      .execute();
 
     await repo.remove(existing);
 
@@ -380,7 +432,7 @@ export async function deleteEmployee(id: string, actor: SessionPayload) {
       action: "DELETE",
       entityType: "Employee",
       entityId: id,
-      summary: `Deleted ${existing.roleType} profile "${existing.name}" (${existing.employeeCode})`,
+      summary: `Cascade-deleted ${existing.roleType} profile "${existing.name}" (${existing.employeeCode}) and ${activePayments.length} payment(s)`,
     });
 
     return { success: true };
@@ -515,8 +567,6 @@ export async function deleteEmployeePayment(id: string, actor: SessionPayload) {
         );
         await txRepo.softDelete(linkedTx.id);
       }
-    } else {
-      throw new BadRequestError("Linked ledger transaction missing");
     }
 
     await epRepo.softDelete(existing.id);

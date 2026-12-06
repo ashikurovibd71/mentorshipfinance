@@ -61,7 +61,7 @@ export class Asset {
   @Column({ name: "purchase_id", type: "uuid", nullable: true })
   purchaseId: string | null;
 
-  @ManyToOne(() => Purchase, { onDelete: "SET NULL", nullable: true })
+  @ManyToOne(() => Purchase, { onDelete: "CASCADE", nullable: true })
   @JoinColumn({ name: "purchase_id" })
   purchase: Purchase | null;
 

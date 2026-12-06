@@ -55,7 +55,7 @@ export class Purchase {
   @Column({ name: "account_id", type: "uuid" })
   accountId: string;
 
-  @ManyToOne(() => FinancialAccount, { onDelete: "RESTRICT" })
+  @ManyToOne(() => FinancialAccount, { onDelete: "CASCADE" })
   @JoinColumn({ name: "account_id" })
   account: FinancialAccount;
 
@@ -69,7 +69,7 @@ export class Purchase {
   @Column({ name: "transaction_id", type: "uuid", nullable: true })
   transactionId: string | null;
 
-  @ManyToOne(() => Transaction, { onDelete: "SET NULL", nullable: true })
+  @ManyToOne(() => Transaction, { onDelete: "CASCADE", nullable: true })
   @JoinColumn({ name: "transaction_id" })
   transaction: Transaction | null;
 

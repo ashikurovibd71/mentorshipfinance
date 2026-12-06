@@ -907,7 +907,7 @@ export function PaymentsHistoryManager({
                               </Button>
                               <Link
                                 href={`/ledger/${row.employeeId}`}
-                                title="Edit or reverse in Teacher & Staff Ledger"
+                                title="Manage in Teacher & Staff Ledger"
                                 aria-label={`Manage ${row.title} in ledger`}
                                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-amber-700 hover:bg-amber-50"
                               >
@@ -917,21 +917,21 @@ export function PaymentsHistoryManager({
                                 />
                               </Link>
                             </>
-                          ) : (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              title="Delete & reverse balance"
-                              aria-label={`Delete ${row.title}`}
-                              onClick={() => setDeleting(row)}
-                            >
-                              <Trash2
-                                className="h-4 w-4 text-rose-600"
-                                aria-hidden="true"
-                              />
-                            </Button>
-                          )}
+                          ) : null}
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            title="Delete & reverse balance"
+                            aria-label={`Delete ${row.title}`}
+                            onClick={() => setDeleting(row)}
+                          >
+                            <Trash2
+                              className="h-4 w-4 text-rose-600"
+                              aria-hidden="true"
+                            />
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -1110,8 +1110,10 @@ export function PaymentsHistoryManager({
         description={
           deleting
             ? deleting.purchaseId
-              ? `This will soft-delete purchase "${deleting.title}" (${deleting.referenceNumber}) and restore the paid account balance.`
-              : `This will soft-delete "${deleting.title}" (${deleting.referenceNumber}) and reverse its account balance effect.`
+              ? `This will cascade-delete purchase "${deleting.title}" (${deleting.referenceNumber}), any auto-created asset, and restore the paid account balance.`
+              : deleting.employeeId
+                ? `This will cascade-delete staff payment "${deleting.title}" (${deleting.referenceNumber}) and restore the paid account balance.`
+                : `This will delete "${deleting.title}" (${deleting.referenceNumber}) and reverse its account balance effect.`
             : ""
         }
         isLoading={deleteLoading}

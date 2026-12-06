@@ -1,12 +1,20 @@
 import { z } from "zod";
 import { getDataSource } from "@/lib/database/data-source";
 import { TABLES } from "@/lib/database/tables";
-import type { FinancialAccount, Transaction } from "@/entities";
+import type {
+  Asset,
+  Attachment,
+  EmployeePayment,
+  FinancialAccount,
+  Purchase,
+  Transaction,
+} from "@/entities";
 import { addMoney, fromCents, subtractMoney, toCents } from "@/lib/money";
 import type { SessionPayload } from "@/lib/auth/session";
 import { accountSchema } from "@/lib/validations/schemas";
+import { applyBalanceDeltas, computeTransactionDeltas } from "./accounting.core";
 import { recordAuditLog } from "./audit.service";
-import { ConflictError, BadRequestError, NotFoundError } from "./errors";
+import { BadRequestError, NotFoundError } from "./errors";
 
 export async function deleteAccount(id: string, actor: SessionPayload) {
   const ds = await getDataSource();
@@ -23,23 +31,100 @@ export async function deleteAccount(id: string, actor: SessionPayload) {
       throw new NotFoundError("Account not found");
     }
 
-    const activeCount = await manager
-      .getRepository<Transaction>(TABLES.Transaction)
+    const txRepo = manager.getRepository<Transaction>(TABLES.Transaction);
+    const purchaseRepo = manager.getRepository<Purchase>(TABLES.Purchase);
+    const epRepo = manager.getRepository<EmployeePayment>(TABLES.EmployeePayment);
+
+    // Reverse any active cross-account transfer impact on surviving accounts
+    const activeTxs = await txRepo
       .createQueryBuilder("tx")
       .where("tx.deletedAt IS NULL")
       .andWhere("(tx.accountId = :id OR tx.targetAccountId = :id)", { id })
-      .getCount();
+      .getMany();
 
-    if (activeCount > 0) {
-      throw new ConflictError(
-        `Cannot delete "${existing.name}" because it has ${activeCount} active transaction(s). Delete or move those transactions first.`
-      );
+    for (const tx of activeTxs) {
+      if (tx.type === "transfer" && tx.targetAccountId && tx.accountId !== tx.targetAccountId) {
+        const otherAccountDeltas = computeTransactionDeltas(
+          {
+            type: tx.type,
+            amount: tx.amount,
+            accountId: tx.accountId,
+            targetAccountId: tx.targetAccountId,
+          },
+          true
+        ).filter((d) => d.accountId !== id);
+
+        if (otherAccountDeltas.length > 0) {
+          await applyBalanceDeltas(manager, otherAccountDeltas);
+        }
+      }
     }
 
-    const totalAccounts = await repo.count({ where: { isActive: true } });
-    if (totalAccounts <= 1) {
-      throw new BadRequestError("At least one active financial account must remain.");
+    // Collect all linked IDs (including soft-deleted) for attachment & asset cleanup
+    const allTxs = await txRepo
+      .createQueryBuilder("tx")
+      .withDeleted()
+      .select(["tx.id"])
+      .where("tx.accountId = :id OR tx.targetAccountId = :id", { id })
+      .getMany();
+    const txIds = allTxs.map((t) => t.id);
+
+    const allPurchases = await purchaseRepo
+      .createQueryBuilder("p")
+      .withDeleted()
+      .select(["p.id"])
+      .where("p.accountId = :id", { id })
+      .getMany();
+    const purchaseIds = allPurchases.map((p) => p.id);
+
+    if (txIds.length > 0) {
+      await manager
+        .getRepository<Attachment>(TABLES.Attachment)
+        .createQueryBuilder()
+        .delete()
+        .where("entityType = :type AND entityId IN (:...ids)", {
+          type: "transaction",
+          ids: txIds,
+        })
+        .execute();
     }
+
+    if (purchaseIds.length > 0) {
+      await manager
+        .getRepository<Attachment>(TABLES.Attachment)
+        .createQueryBuilder()
+        .delete()
+        .where("entityType = :type AND entityId IN (:...ids)", {
+          type: "purchase",
+          ids: purchaseIds,
+        })
+        .execute();
+
+      await manager
+        .getRepository<Asset>(TABLES.Asset)
+        .createQueryBuilder()
+        .delete()
+        .where("purchaseId IN (:...ids)", { ids: purchaseIds })
+        .execute();
+    }
+
+    await epRepo
+      .createQueryBuilder()
+      .delete()
+      .where("accountId = :id", { id })
+      .execute();
+
+    await purchaseRepo
+      .createQueryBuilder()
+      .delete()
+      .where("accountId = :id", { id })
+      .execute();
+
+    await txRepo
+      .createQueryBuilder()
+      .delete()
+      .where("accountId = :id OR targetAccountId = :id", { id })
+      .execute();
 
     await repo.remove(existing);
 
@@ -48,7 +133,7 @@ export async function deleteAccount(id: string, actor: SessionPayload) {
       action: "DELETE",
       entityType: "FinancialAccount",
       entityId: id,
-      summary: `Deleted account "${existing.name}"`,
+      summary: `Cascade-deleted account "${existing.name}" and ${activeTxs.length} linked transaction(s)`,
       previousData: {
         name: existing.name,
         accountType: existing.accountType,
