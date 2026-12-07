@@ -19,10 +19,12 @@ import {
   Menu,
   X,
   Plus,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { SessionPayload } from "@/lib/auth/session";
+import { AiCopilot } from "@/components/ai/ai-copilot";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -50,6 +52,7 @@ export function AppShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
+  const [aiOpen, setAiOpen] = React.useState(false);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -263,6 +266,14 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setAiOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-xs sm:text-sm font-semibold text-brand-800 hover:bg-brand-100 transition-colors cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4 text-brand-700" aria-hidden="true" />
+              <span className="hidden sm:inline">AI গাইড</span>
+            </button>
             <Link
               href="/income/new"
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs sm:text-sm font-medium text-white hover:bg-emerald-700 transition-colors"
@@ -288,6 +299,8 @@ export function AppShell({
           {children}
         </main>
       </div>
+
+      <AiCopilot open={aiOpen} onOpenChange={setAiOpen} />
     </div>
   );
 }

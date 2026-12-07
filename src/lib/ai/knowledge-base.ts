@@ -1,0 +1,617 @@
+export interface QuickLinkAction {
+  label: string;
+  href: string;
+}
+
+export interface PresetQuestion {
+  id: string;
+  label: string;
+  intent: string;
+}
+
+export interface ModuleKnowledge {
+  key: string;
+  title: string;
+  routePrefixes: string[];
+  summaryBn: string;
+  formGuideBn: string;
+  tableFilterGuideBn: string;
+  actionsAndRulesBn: string;
+  keywords: string[];
+  quickLinks: QuickLinkAction[];
+  presets: PresetQuestion[];
+}
+
+export interface LiveFinanceContext {
+  companyName: string;
+  currencySymbol: string;
+  preventNegativeBalance: boolean;
+  smtpConfigured: boolean;
+  smtpUser: string | null;
+  activeAccountCount: number;
+  accounts: Array<{ name: string; accountType: string; currentBalance: string }>;
+  employeeCount: number;
+  totalCashAndBankBalance: string;
+}
+
+export interface AssistantReply {
+  answer: string;
+  moduleTitle: string;
+  quickLinks: QuickLinkAction[];
+  suggestedPresets: PresetQuestion[];
+  source: "knowledge-engine" | "gemini";
+}
+
+export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
+  {
+    key: "dashboard",
+    title: "ড্যাশবোর্ড ওভারভিউ (Dashboard)",
+    routePrefixes: ["/dashboard"],
+    summaryBn:
+      "**Dashboard** পেজ থেকে পুরো কোম্পানির লাইভ আর্থিক অবস্থা এক নজরে দেখা যায় — মোট Credit (আয়), মোট Debit (খরচ), Net Balance, Bank vs Cash ব্যালেন্স, মাসিক আয়-ব্যয়ের চার্ট এবং সাম্প্রতিক লেনদেন।",
+    formGuideBn:
+      "ড্যাশবোর্ডে সরাসরি বড় কোনো ফর্ম নেই, তবে উপরের **+ Credit** বা **+ Debit** বাটন দিয়ে দ্রুত নতুন এন্ট্রি ফর্মে যাওয়া যায়।",
+    tableFilterGuideBn:
+      "ড্যাশবোর্ডের **Recent Transactions** তালিকা এবং মাসিক চার্ট স্বয়ংক্রিয়ভাবে রিয়েল-টাইম ডাটা দেখায়। বিস্তারিত ফিল্টার করতে **Payment History**, **Credit**, বা **Debit** পেজ ব্যবহার করুন।",
+    actionsAndRulesBn:
+      "ড্যাশবোর্ডের প্রতিটি সংখ্যা আপনার সংযুক্ত Bank/Cash অ্যাকাউন্ট এবং Transactions লেজার থেকে লাইভ গণনা হয়। কোনো ট্রানজ্যাকশন ডিলিট করলে ড্যাশবোর্ডের ব্যালেন্স সাথে সাথেই আপডেট হয়।",
+    keywords: ["dashboard", "overview", "kpi", "chart", "ড্যাশবোর্ড", "সামারি", "চার্ট", "প্রথম পেজ"],
+    quickLinks: [
+      { label: "+ Add Credit", href: "/income/new" },
+      { label: "+ Add Debit", href: "/expenses/new" },
+      { label: "All Payment History", href: "/payments" },
+    ],
+    presets: [
+      { id: "dash-what", label: "ড্যাশবোর্ডে কী কী দেখা যায়?", intent: "summary" },
+      { id: "dash-credit", label: "নতুন Credit কীভাবে যোগ করবো?", intent: "jump:income" },
+      { id: "dash-debit", label: "নতুন Debit / খরচ কীভাবে লিখবো?", intent: "jump:expenses" },
+      { id: "dash-bal", label: "আমার অ্যাকাউন্ট ব্যালেন্স কত আছে?", intent: "live_accounts" },
+      { id: "dash-pay", label: "সব পেমেন্ট একসাথে কোথায় দেখবো?", intent: "jump:payments" },
+    ],
+  },
+  {
+    key: "income",
+    title: "ক্রেডিট / আয় ম্যানেজমেন্ট (Credit)",
+    routePrefixes: ["/income"],
+    summaryBn:
+      "**Credit** সেকশনে কোম্পানির সব আয় (Course Enrollment, Mentorship Fee, Workshop, Consulting ইত্যাদি) সংরক্ষণ করা হয় এবং অফিসিয়াল Credit Receipt তৈরি করা যায়।",
+    formGuideBn: [
+      "**Add Credit ফর্ম (`/income/new`) পূরণের নিয়ম:**",
+      "1. **Title (আবশ্যক)**: আয়ের শিরোনাম লিখুন (যেমন: *Batch 12 Course Fee*)।",
+      "2. **Amount (আবশ্যক)**: টাকার পরিমাণ দিন (`0.01` বা বেশি, যেমন `15000.00`)।",
+      "3. **Date (আবশ্যক)**: লেনদেনের তারিখ সিলেক্ট করুন।",
+      "4. **Account (আবশ্যক)**: কোন Bank বা Cash অ্যাকাউন্টে টাকা জমা হবে তা বেছে নিন — সেভ করলে ওই অ্যাকাউন্টের ব্যালেন্স বেড়ে যাবে।",
+      "5. **Payment Method**: Cash, Bank Transfer, bKash/Mobile Banking, Card, Cheque বা Other সিলেক্ট করুন।",
+      "6. **Category & Received From (Party Name)**: ক্যাটাগরি এবং কার কাছ থেকে টাকা পেলেন তার নাম দিন।",
+      "7. **Reference Number (ঐচ্ছিক)**: ফাঁকা রাখলে সিস্টেম নিজেই `INC-...` নম্বর বানাবে।",
+      "8. **Attachment (ঐচ্ছিক)**: রিসিট ছবি (PNG/JPG/WEBP) বা PDF আপলোড করলে ছবি সরাসরি **ImgBB**-তে সেভ হবে।",
+    ].join("\n"),
+    tableFilterGuideBn: [
+      "**Credit টেবিলে ফিল্টার করার নিয়ম (`/income`):**",
+      "• **Search বক্স**: Title, Party Name বা Reference Number লিখে খুঁজুন।",
+      "• **Category ড্রপডাউন**: নির্দিষ্ট আয়ের খাত অনুযায়ী ফিল্টার করুন।",
+      "• **Method ড্রপডাউন**: Cash, Bank Transfer বা Mobile Banking অনুযায়ী ফিল্টার করুন।",
+      "• **From / To Date**: নির্দিষ্ট তারিখের মধ্যে লেনদেন দেখতে তারিখ দিয়ে **Apply** বাটনে ক্লিক করুন, আর সব দেখতে **Reset** চাপুন।",
+    ].join("\n"),
+    actionsAndRulesBn:
+      "প্রতিটি রো থেকে **Eye (Detail)** পেজ দেখা, **FileText (A4 Print Preview)**, **Download PDF**, **Edit** এবং **Trash (Delete)** করা যাবে। ডিলিট করলে সংযুক্ত অ্যাকাউন্টের ব্যালেন্স থেকে টাকা স্বয়ংক্রিয়ভাবে বিয়োগ (reverse) হয়ে যাবে।",
+    keywords: ["income", "credit", "receipt", "money in", "ক্রেডিট", "আয়", "রিসিট", "জমা", "imgbb"],
+    quickLinks: [
+      { label: "+ Add Credit", href: "/income/new" },
+      { label: "Credit List", href: "/income" },
+    ],
+    presets: [
+      { id: "inc-form", label: "Credit ফর্মটা কীভাবে ফিলাপ করবো?", intent: "form" },
+      { id: "inc-filter", label: "Credit টেবিলে কীভাবে ফিল্টার করবো?", intent: "filter" },
+      { id: "inc-attach", label: "রিসিট ছবি কীভাবে আপলোড করবো?", intent: "attachments" },
+      { id: "inc-del", label: "Credit এডিট বা ডিলিট করলে ব্যালেন্সে কী হবে?", intent: "actions" },
+    ],
+  },
+  {
+    key: "expenses",
+    title: "ডেবিট / খরচ ম্যানেজমেন্ট (Debit)",
+    routePrefixes: ["/expenses"],
+    summaryBn:
+      "**Debit** সেকশনে অফিসের সব খরচ (অফিস ভাড়া, ইন্টারনেট/সার্ভার, মার্কেটিং, খাবার, যাতায়াত ইত্যাদি) হিসাব রাখা হয় এবং Payment Voucher তৈরি হয়।",
+    formGuideBn: [
+      "**Add Debit ফর্ম (`/expenses/new`) পূরণের নিয়ম:**",
+      "1. **Title (আবশ্যক)**: খরচের বিবরণ লিখুন (যেমন: *Office Internet Bill*)।",
+      "2. **Amount (আবশ্যক)**: খরচের পরিমাণ লিখুন।",
+      "3. **Date (আবশ্যক)**: পেমেন্টের তারিখ দিন।",
+      "4. **Paid From Account (আবশ্যক)**: কোন Bank বা Cash অ্যাকাউন্ট থেকে টাকা খরচ হয়েছে তা সিলেক্ট করুন।",
+      "5. **Payment Method & Category**: পেমেন্ট মাধ্যম এবং খরচের ক্যাটাগরি বেছে নিন।",
+      "6. **Paid To / Party Name (ঐচ্ছিক)**: দোকান, ভেন্ডর বা প্রাপকের নাম দিন।",
+      "7. **Attachment (ঐচ্ছিক)**: বিল বা মেমোর ছবি/PDF আপলোড করতে পারেন।",
+    ].join("\n"),
+    tableFilterGuideBn: [
+      "**Debit টেবিলে ফিল্টার করার নিয়ম (`/expenses`):**",
+      "• **Search**, **Category**, **Payment Method**, এবং **From/To Date** ফিল্টার দিয়ে **Apply** চাপলে মিল থাকা খরচগুলো চলে আসবে।",
+      "• **Reset** চাপলে সব ফিল্টার মুছে পুরো তালিকা দেখাবে।",
+    ].join("\n"),
+    actionsAndRulesBn:
+      "যদি **Settings**-এ *Prevent Negative Account Balances* চালু থাকে, তবে অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স না থাকলে Debit সেভ হবে না। কোনো Debit ডিলিট করলে অ্যাকাউন্টের ব্যালেন্সে টাকা ফেরত যোগ হয়ে যাবে।",
+    keywords: ["expense", "debit", "voucher", "money out", "ডেবিট", "খরচ", "বিল", "ভাউচার"],
+    quickLinks: [
+      { label: "+ Add Debit", href: "/expenses/new" },
+      { label: "Debit List", href: "/expenses" },
+    ],
+    presets: [
+      { id: "exp-form", label: "Debit / খরচ ফর্ম কীভাবে ফিলাপ করবো?", intent: "form" },
+      { id: "exp-filter", label: "Debit টেবিলে কীভাবে ফিল্টার করবো?", intent: "filter" },
+      { id: "exp-neg", label: "ব্যালেন্স না থাকলে কি খরচ এন্ট্রি করা যাবে?", intent: "actions" },
+      { id: "exp-pdf", label: "ভাউচার প্রিন্ট বা PDF ডাউনলোড কীভাবে করবো?", intent: "voucher" },
+    ],
+  },
+  {
+    key: "accounts",
+    title: "ব্যাংক ও ক্যাশ অ্যাকাউন্ট (Bank & Cash)",
+    routePrefixes: ["/accounts"],
+    summaryBn:
+      "**Bank & Cash** পেজে আপনার কোম্পানির সব ব্যাংক অ্যাকাউন্ট, মোবাইল ব্যাংকিং বা ক্যাশ হ্যান্ড অ্যাকাউন্ট তৈরি, Deposit/Withdraw এবং এক অ্যাকাউন্ট থেকে আরেক অ্যাকাউন্টে Transfer করা যায়।",
+    formGuideBn: [
+      "**Accounts পেজে ৩টি ফর্ম রয়েছে:**",
+      "1. **Add Account**: Account Name (যেমন: *BRAC Bank*, *Office Cash*), Type (`Bank Account` বা `Cash in Hand`), Opening Balance, এবং Bank/Account No দিন।",
+      "2. **Deposit / Withdraw**: শুধু ক্যাশ জমা বা উত্তোলনের জন্য Account, Action (`Deposit` বা `Withdraw`), Amount এবং Date দিন।",
+      "3. **Transfer Between Accounts**: একটি অ্যাকাউন্ট (`From`) থেকে অন্য অ্যাকাউন্টে (`To`) টাকা পাঠান — উভয় অ্যাকাউন্টের ব্যালেন্স একসাথে আপডেট হবে।",
+    ].join("\n"),
+    tableFilterGuideBn:
+      "প্রতিটি অ্যাকাউন্ট কার্ডে ক্লিক করলে নিচে বা `/accounts/[id]` পেজে ওই অ্যাকাউন্টের সম্পূর্ণ স্টেটমেন্ট ও লেনদেন হিস্ট্রি দেখা যায়।",
+    actionsAndRulesBn:
+      "কোনো অ্যাকাউন্ট ডিলিট করলে **Cascade Delete** চালু থাকায় ওই অ্যাকাউন্টের সব সংযুক্ত ট্রানজ্যাকশন মুছে যাবে এবং অন্য অ্যাকাউন্টের সাথে কোনো Transfer থাকলে সেটার ব্যালেন্স সঠিকভাবে রিভার্স হয়ে যাবে।",
+    keywords: ["account", "bank", "cash", "transfer", "deposit", "withdraw", "ব্যাংক", "ক্যাশ", "অ্যাকাউন্ট", "ট্রান্সফার"],
+    quickLinks: [{ label: "Open Bank & Cash", href: "/accounts" }],
+    presets: [
+      { id: "acc-add", label: "নতুন Bank বা Cash অ্যাকাউন্ট কীভাবে বানাবো?", intent: "form" },
+      { id: "acc-tx", label: "এক অ্যাকাউন্ট থেকে আরেকটিতে Transfer কীভাবে করবো?", intent: "form" },
+      { id: "acc-bal", label: "বর্তমান সব অ্যাকাউন্টের ব্যালেন্স দেখাও", intent: "live_accounts" },
+      { id: "acc-del", label: "অ্যাকাউন্ট ডিলিট করলে ট্রানজ্যাকশনের কী হবে?", intent: "actions" },
+    ],
+  },
+  {
+    key: "ledger",
+    title: "টিচার ও এমপ্লয়ি লেজার (Ledger & Staff)",
+    routePrefixes: ["/ledger", "/enroll"],
+    summaryBn:
+      "**Ledger & Staff** সেকশনে সব Teacher, Mentor ও Employee-দের প্রোফাইল, সেলফ-রেজিস্ট্রেশন লিংক, এবং স্যালারি/সম্মানী পেমেন্ট পরিচালনা করা হয়।",
+    formGuideBn: [
+      "**এই মডিউলের ফর্মসমূহ:**",
+      "1. **Add Teacher / Employee**: Full Name, Role Type (`Teacher / Mentor` বা `Staff / Employee`), Designation, Email (ইমেইল দিলে অটো PDF ইনভয়েস যাবে!), Phone, এবং Expected Monthly Salary দিন।",
+      "2. **Record Payment**: Teacher/Employee সিলেক্ট করে Salary Month (`YYYY-MM`), Payment Date, Amount, Method, এবং Paid From Account দিন। **Send Invoice PDF via Email** টিক থাকলে পেমেন্ট সেভ হওয়ার সাথে সাথে Gmail SMTP দিয়ে PDF ইনভয়েস ইমেইল হয়ে যাবে!",
+      "3. **Registration Link (`/enroll`)**: *Registration Link* বাটনে ক্লিক করে Teacher বা Staff স্কোপ ও মেয়াদ দিয়ে শেয়ারযোগ্য লিংক বানিয়ে হোয়াটসঅ্যাপ/ইমেইলে পাঠালে টিচাররা নিজেরাই ফর্ম পূরণ করে যুক্ত হতে পারবে।",
+    ].join("\n"),
+    tableFilterGuideBn: [
+      "**Ledger টেবিলে ফিল্টার করার নিয়ম:**",
+      "• **Role Tabs**: `All`, `Teachers`, `Staff` বাটন দিয়ে আলাদা করুন।",
+      "• **Search বক্স**: নাম, কোড (`TCH-...`), বা পদবি লিখে দ্রুত খুঁজে পান।",
+      "• কোনো ব্যক্তির নামের উপর ক্লিক করলে `/ledger/[id]` পেজে তার মাসভিত্তিক পেমেন্ট হিস্ট্রি ও **Month Filter** পাওয়া যাবে।",
+    ].join("\n"),
+    actionsAndRulesBn:
+      "প্রতিটি পেমেন্ট রো থেকে **Mail** আইকন চেপে যেকোনো সময় পুনরায় ইনভয়েস PDF ইমেইল করা যায়, **FileText** দিয়ে A4 ভাউচার প্রিন্ট (Zahidul Islam স্বাক্ষরসহ) এবং **Trash** দিয়ে পেমেন্ট রিভার্স করা যায়।",
+    keywords: ["teacher", "employee", "staff", "salary", "ledger", "enroll", "registration", "invite", "টিচার", "স্যালারি", "বেতন", "লিংক", "রেজিস্ট্রেশন"],
+    quickLinks: [{ label: "Open Ledger & Staff", href: "/ledger" }],
+    presets: [
+      { id: "led-add", label: "নতুন Teacher/Employee কীভাবে যোগ করবো?", intent: "form" },
+      { id: "led-link", label: "টিচার এনরোলমেন্ট লিংক কীভাবে তৈরি করবো?", intent: "enroll_link" },
+      { id: "led-pay", label: "স্যালারি পেমেন্ট দিলে কি অটো ইমেইল যাবে?", intent: "email_invoice" },
+      { id: "led-filter", label: "Ledger টেবিলে ফিল্টার কীভাবে করবো?", intent: "filter" },
+    ],
+  },
+  {
+    key: "payments",
+    title: "সকল পেমেন্ট হিস্ট্রি (Payment History)",
+    routePrefixes: ["/payments"],
+    summaryBn:
+      "**Payment History (`/payments`)** হলো কোম্পানির ইউনিফাইড পেমেন্ট লেজার — এখানে **Credit, Debit, Teacher & Staff Salary, Purchases এবং Account Transfers** সব একসাথে দেখা যায়।",
+    formGuideBn:
+      "এখান থেকে সরাসরি **Record Staff Payment** মডাল দিয়ে টিচার/স্টাফদের স্যালারি পরিশোধ ও ইনভয়েস ইমেইল করা যায়, অথবা উপরের **+ Add Credit** ও **+ Add Debit** বাটন দিয়ে নতুন লেনদেনে যাওয়া যায়।",
+    tableFilterGuideBn: [
+      "**Payment History টেবিলে ফিল্টার করার নিয়ম:**",
+      "1. **উপরের মডিউল ট্যাব**: `All Payments`, `Credit (Money In)`, `Debit (Money Out)`, `Teacher & Staff`, `Purchases`, অথবা `Transfers & Bank/Cash` ট্যাবে ক্লিক করলেই সাথে সাথে তালিকা ফিল্টার হবে।",
+      "2. **Search**: টাইটেল, পার্টি/ভেন্ডর বা রেফারেন্স নম্বর (`PAY-...`, `INC-...`, `PUR-...`) লিখে খুঁজুন।",
+      "3. **Account / Method / Month / From-To Date**: ড্রপডাউন ও তারিখ দিয়ে **Apply Filters** চাপুন (আর সব দেখতে **Reset** চাপুন)।",
+    ].join("\n"),
+    actionsAndRulesBn:
+      "• **Export PDF**: ফিল্টার করা সব পেমেন্টের তালিকা এক ক্লিকে PDF হিসেবে ডাউনলোড হবে।\n• প্রতিটি রো-তে **Eye** (বিস্তারিত), **FileText** (A4 প্রিন্ট), **Download** (PDF), স্টাফ পেমেন্ট হলে **Mail** (Gmail ইনভয়েস পাঠানো), এবং **Trash** (ডিলিট ও ব্যালেন্স রিভার্স) বাটন রয়েছে।",
+    keywords: ["payment history", "payments", "history", "all payments", "পেমেন্ট হিস্ট্রি", "হিস্ট্রি", "সব পেমেন্ট"],
+    quickLinks: [{ label: "Open Payment History", href: "/payments" }],
+    presets: [
+      { id: "pay-filter", label: "Payment History টেবিলে কীভাবে ফিল্টার করবো?", intent: "filter" },
+      { id: "pay-what", label: "এখানে কোন কোন মডিউলের পেমেন্ট দেখা যায়?", intent: "summary" },
+      { id: "pay-staff", label: "এখান থেকে স্টাফ স্যালারি ও ইমেইল কীভাবে পাঠাবো?", intent: "form" },
+      { id: "pay-pdf", label: "সব পেমেন্টের PDF রিপোর্ট কীভাবে ডাউনলোড করবো?", intent: "actions" },
+    ],
+  },
+  {
+    key: "purchases",
+    title: "পারচেজ ও কেনাকাটা (Purchases)",
+    routePrefixes: ["/purchases"],
+    summaryBn:
+      "**Purchases** মডিউলে অফিসের দৈনন্দিন কেনাকাটা (`Regular Purchase`) এবং স্থায়ী সম্পদ কেনাকাটা (`Fixed Asset Purchase`) হিসাব রাখা হয়।",
+    formGuideBn: [
+      "**Add Purchase ফর্ম পূরণের নিয়ম:**",
+      "1. **Item Name (আবশ্যক)**: কী কেনা হচ্ছে (যেমন: *Studio Camera*, *Office Tea & Snacks*)।",
+      "2. **Purchase Type**: অফিস খরচ হলে `Regular Purchase`, আর ল্যাপটপ/ক্যামেরা/ফার্নিচার হলে `Fixed Asset Purchase` দিন।",
+      "3. **Quantity ও Unit Price**: সংখ্যা ও একক দাম লিখলে **Total Amount** অটো হিসাব হয়ে যাবে।",
+      "4. **Vendor Name, Account & Date**: দোকান/ভেন্ডরের নাম, তারিখ এবং যে অ্যাকাউন্ট থেকে টাকা দেওয়া হয়েছে তা বেছে নিন।",
+      "5. **Asset Location & Serial (Asset টাইপ হলে)**: সম্পদটি কোথায় থাকবে এবং সিরিয়াল নম্বর দিন — সেভ করলেই **Assets Inventory**-তে অটো যুক্ত হবে!",
+      "6. **Invoice File (ঐচ্ছিক)**: কেনাকাটার বিল/রিসিট আপলোড করলে ImgBB-তে সেভ হবে।",
+    ].join("\n"),
+    tableFilterGuideBn: [
+      "**Purchases টেবিলে ফিল্টার করার নিয়ম:**",
+      "• **Search বক্স**: আইটেম, ভেন্ডর বা রেফারেন্স (`PUR-...`) লিখে খুঁজুন।",
+      "• **Type ড্রপডাউন**: `All`, `Regular`, অথবা `Fixed Asset` বেছে নিন।",
+      "• **From / To Date** দিয়ে **Apply** বাটনে ক্লিক করুন।",
+    ].join("\n"),
+    actionsAndRulesBn:
+      "কোনো Fixed Asset Purchase এডিট বা ডিলিট করলে **Debit Transaction** এবং **Assets Inventory** স্বয়ংক্রিয়ভাবে সিঙ্ক ও রিভার্স হয়।",
+    keywords: ["purchase", "purchases", "vendor", "procure", "পারচেজ", "কেনাকাটা", "ভেন্ডর", "ক্রয়"],
+    quickLinks: [{ label: "Open Purchases", href: "/purchases" }],
+    presets: [
+      { id: "pur-form", label: "Purchase ফর্ম কীভাবে ফিলাপ করবো?", intent: "form" },
+      { id: "pur-asset", label: "Regular vs Fixed Asset Purchase-এর পার্থক্য কী?", intent: "actions" },
+      { id: "pur-filter", label: "Purchases টেবিলে কীভাবে ফিল্টার করবো?", intent: "filter" },
+    ],
+  },
+  {
+    key: "assets",
+    title: "কোম্পানি অ্যাসেট ইনভেন্টরি (Assets)",
+    routePrefixes: ["/assets"],
+    summaryBn:
+      "**Assets** পেজে কোম্পানির সব স্থায়ী সম্পদ (ল্যাপটপ, ক্যামেরা, ফার্নিচার ইত্যাদি), তাদের Purchase Value, Current Value, Location এবং Condition ট্র্যাক করা হয়।",
+    formGuideBn: [
+      "**Add Asset ফর্ম পূরণের নিয়ম:**",
+      "1. **Asset Name & Category**: সম্পদের নাম ও ক্যাটাগরি (যেমন: *Computer Equipment*, *Furniture*)।",
+      "2. **Purchase Date, Purchase Value ও Current Value**: ক্রয়মূল্য ও বর্তমান মূল্য দিন (হিসাবের ব্যালেন্স পরিবর্তন না করে ইনভেন্টরি রেকর্ড রাখে; টাকা কেটে কিনতে চাইলে **Purchases** থেকে `Fixed Asset` হিসেবে এন্ট্রি করুন)।",
+      "3. **Quantity, Location, Condition (`new`/`good`/`fair`/`damaged`) ও Status (`active`/`maintenance`/`disposed`)** সিলেক্ট করে সেভ করুন।",
+    ].join("\n"),
+    tableFilterGuideBn: [
+      "**Assets টেবিলে ফিল্টার করার নিয়ম:**",
+      "• **Search বক্স**: নাম, Asset Code (`AST-...`), ক্যাটাগরি বা সিরিয়াল নম্বর লিখে খুঁজুন।",
+      "• **Status ড্রপডাউন**: `All`, `Active`, `In Maintenance`, বা `Disposed` অনুযায়ী ফিল্টার করুন।",
+    ].join("\n"),
+    actionsAndRulesBn:
+      "প্রতিটি অ্যাসেট `/assets/[id]` পেজে গিয়ে বিস্তারিত দেখা, এডিট করা বা ডিলিট করা যাবে।",
+    keywords: ["asset", "assets", "inventory", "equipment", "অ্যাসেট", "সম্পদ", "ইনভেন্টরি"],
+    quickLinks: [{ label: "Open Assets", href: "/assets" }],
+    presets: [
+      { id: "ast-form", label: "নতুন Asset কীভাবে যোগ করবো?", intent: "form" },
+      { id: "ast-filter", label: "Assets টেবিলে কীভাবে ফিল্টার করবো?", intent: "filter" },
+      { id: "ast-link", label: "Purchase থেকে কি অটো Asset তৈরি হয়?", intent: "actions" },
+    ],
+  },
+  {
+    key: "reports",
+    title: "আর্থিক রিপোর্ট ও এক্সপোর্ট (Reports)",
+    routePrefixes: ["/reports"],
+    summaryBn:
+      "**Reports** সেকশন থেকে ১৩ ধরনের অ্যাকাউন্টিং রিপোর্ট (Profit & Loss, Bank/Cash Statement, Teacher/Employee Payment, Category Debit ইত্যাদি) তৈরি এবং Excel/CSV/PDF ডাউনলোড করা যায়।",
+    formGuideBn:
+      "উপরের **Report Type** ড্রপডাউন থেকে আপনার দরকারি রিপোর্ট বেছে নিন (যেমন: `Monthly Profit & Loss Summary`, `Bank Account Statement`, `Teacher Payment Report`)।",
+    tableFilterGuideBn: [
+      "**রিপোর্ট ফিল্টার ও এক্সপোর্ট করার নিয়ম:**",
+      "1. **Month / Year বা Start-End Date**: নির্দিষ্ট মাস, বছর বা তারিখ রেঞ্জ দিন।",
+      "2. **Account (ঐচ্ছিক) ও Search**: নির্দিষ্ট ব্যাংক/ক্যাশ অ্যাকাউন্ট বা কীওয়ার্ড দিয়ে **Generate Report** বাটনে ক্লিক করুন।",
+      "3. **Export বাটন**: ডানপাশে **Print**, **Excel (.xlsx)**, **CSV**, এবং **PDF** বাটনে ক্লিক করে সাথে সাথে রিপোর্ট নামিয়ে নিন।",
+    ].join("\n"),
+    actionsAndRulesBn:
+      "সব রিপোর্টে ব্র্যান্ড লোগো, সারাংশ (Opening Balance, Credit, Debit, Net Profit/Loss) এবং সফট-ডিলিট বাদ দিয়ে সঠিক হিসাব দেখানো হয়।",
+    keywords: ["report", "reports", "excel", "csv", "pnl", "profit", "statement", "রিপোর্ট", "এক্সেল", "লাভ ক্ষতি"],
+    quickLinks: [{ label: "Open Reports", href: "/reports" }],
+    presets: [
+      { id: "rep-filter", label: "রিপোর্ট ফিল্টার ও জেনারেট কীভাবে করবো?", intent: "filter" },
+      { id: "rep-export", label: "Excel, CSV বা PDF রিপোর্ট কীভাবে ডাউনলোড করবো?", intent: "actions" },
+      { id: "rep-types", label: "এখানে কী কী ধরনের রিপোর্ট আছে?", intent: "summary" },
+    ],
+  },
+  {
+    key: "settings",
+    title: "সেটিংস ও Gmail SMTP (Settings)",
+    routePrefixes: ["/settings"],
+    summaryBn:
+      "**Settings** পেজ থেকে কোম্পানির নাম ও তথ্য, Negative Balance নিরাপত্তা রুল, **Gmail SMTP (ইনভয়েস ইমেইল)**, কাস্টম ক্যাটাগরি, অ্যাডমিন/স্টাফ ইউজার তৈরি এবং Audit Logs দেখা যায়।",
+    formGuideBn: [
+      "**Settings-এর প্রধান ফর্মসমূহ:**",
+      "1. **Company & Accounting Preferences**: Company Name, Currency Symbol (`৳`), Email/Phone এবং `Prevent Negative Account Balances` টিক দিয়ে সেভ করুন।",
+      "2. **Gmail SMTP & Invoice Email Settings**: Automatic Email অন/অফ করুন, Gmail অ্যাড্রেস ও ১৬-অক্ষরের Gmail App Password দিয়ে **Save SMTP Settings** চাপুন। এরপর **Send Test Email** দিয়ে যাচাই করুন!",
+      "3. **Transaction Categories**: Credit, Debit বা Purchase ক্যাটাগরি রঙসহ তৈরি করুন।",
+      "4. **Team Users & Security**: নতুন Admin/Accountant/Viewer ইউজার তৈরি করুন বা পাসওয়ার্ড পরিবর্তন করুন।",
+    ].join("\n"),
+    tableFilterGuideBn:
+      "**Recent Audit Logs** তালিকায় কে কখন কোন রেকর্ড তৈরি, আপডেট বা ডিলিট করেছে তার সময়সহ রেকর্ড দেখা যায়।",
+    actionsAndRulesBn:
+      "নিরাপত্তার জন্য সেভ করা Gmail App Password ব্রাউজারে দেখানো হয় না — পরিবর্তন করতে চাইলে শুধু নতুন App Password লিখে সেভ করলেই হবে।",
+    keywords: ["settings", "smtp", "gmail", "email", "category", "user", "password", "audit", "সেটিংস", "ইমেইল", "পাসওয়ার্ড", "ক্যাটাগরি"],
+    quickLinks: [{ label: "Open Settings", href: "/settings" }],
+    presets: [
+      { id: "set-smtp", label: "Gmail SMTP কীভাবে সেটআপ ও টেস্ট করবো?", intent: "form" },
+      { id: "set-cat", label: "নতুন Category কীভাবে যোগ করবো?", intent: "categories" },
+      { id: "set-user", label: "নতুন ইউজার বা পাসওয়ার্ড কীভাবে বদলাবো?", intent: "users" },
+      { id: "set-status", label: "বর্তমান SMTP ও Company সেটিংস কী অবস্থায় আছে?", intent: "live_settings" },
+    ],
+  },
+];
+
+export const GLOBAL_PRESETS: PresetQuestion[] = [
+  { id: "glb-form", label: "এই পেজের ফর্মটা কীভাবে ফিলাপ করবো?", intent: "form" },
+  { id: "glb-filter", label: "এই টেবিলে কীভাবে ফিল্টার করবো?", intent: "filter" },
+  { id: "glb-bal", label: "অ্যাকাউন্ট ব্যালেন্স ও SMTP স্ট্যাটাস দেখাও", intent: "live_accounts" },
+  { id: "glb-email", label: "টিচারকে পেমেন্ট করলে ইনভয়েস ইমেইল যাবে?", intent: "email_invoice" },
+];
+
+export function resolveModuleByPath(pathname: string): ModuleKnowledge {
+  const clean = pathname || "/dashboard";
+  const found = MODULE_KNOWLEDGE.find((m) =>
+    m.routePrefixes.some(
+      (prefix) => clean === prefix || clean.startsWith(`${prefix}/`)
+    )
+  );
+  return found || MODULE_KNOWLEDGE[0];
+}
+
+function buildLiveAccountsReply(live?: LiveFinanceContext): string {
+  if (!live) {
+    return "লাইভ অ্যাকাউন্ট তথ্য **Bank & Cash (`/accounts`)** পেজে দেখতে পাবেন।";
+  }
+  const lines = [
+    `**${live.companyName} — লাইভ সামারি:**`,
+    `• সক্রিয় অ্যাকাউন্ট: **${live.activeAccountCount}টি** (মোট ব্যালেন্স: **${live.currencySymbol}${live.totalCashAndBankBalance}**)`,
+    ...live.accounts.map(
+      (a) =>
+        `  - **${a.name}** (${a.accountType === "bank" ? "Bank" : "Cash"}): ${live.currencySymbol}${a.currentBalance}`
+    ),
+    `• নিবন্ধিত Teacher & Employee: **${live.employeeCount} জন**`,
+    `• Gmail SMTP স্ট্যাটাস: **${live.smtpConfigured ? `চালু (${live.smtpUser})` : "কনফিগার করা প্রয়োজন"}**`,
+    `• Negative Balance Guard: **${live.preventNegativeBalance ? "চালু (ব্যালেন্সের বেশি খরচ ব্লক করবে)" : "বন্ধ"}**`,
+  ];
+  return lines.join("\n");
+}
+
+function hasKeyword(text: string, keyword: string): boolean {
+  const kw = keyword.toLowerCase();
+  const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Require non-letter boundaries around keywords so e.g. "বিল" never matches "টেবিলে"
+  const pattern = new RegExp(
+    `(?:^|[^a-z0-9\\u0980-\\u09FF])${escaped}(?:$|[^a-z0-9\\u0980-\\u09FF])`,
+    "i"
+  );
+  return pattern.test(text);
+}
+
+function detectIntent(
+  question: string,
+  currentModule: ModuleKnowledge
+): { targetModule: ModuleKnowledge; intent: string } {
+  const q = question.toLowerCase();
+
+  const refersToCurrentPage =
+    q.includes("এই পেজ") ||
+    q.includes("এই ফর্ম") ||
+    q.includes("এই টেবিল") ||
+    q.includes("ai page") ||
+    q.includes("ei page") ||
+    q.includes("ai form") ||
+    q.includes("ei form") ||
+    q.includes("ai table") ||
+    q.includes("ei table") ||
+    q.includes("this page") ||
+    q.includes("this form") ||
+    q.includes("this table");
+
+  // Match target module cleanly unless the user explicitly asks about "this page/form/table"
+  let targetModule = currentModule;
+  if (!refersToCurrentPage) {
+    let bestScore = 0;
+
+    for (const mod of MODULE_KNOWLEDGE) {
+      let score = mod.key === currentModule.key ? 1 : 0;
+      for (const kw of mod.keywords) {
+        if (hasKeyword(q, kw)) {
+          score += kw.length > 4 ? 3 : 2;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        targetModule = mod;
+      }
+    }
+  }
+
+  // Specific topic intents first (checked before generic "kivabe / how" form fallback)
+  if (
+    q.includes("ব্যালেন্স কত") ||
+    q.includes("অ্যাকাউন্ট ব্যালেন্স") ||
+    q.includes("balance") ||
+    q.includes("live_accounts") ||
+    q.includes("স্ট্যাটাস")
+  ) {
+    if (q.includes("smtp") || q.includes("সেটিংস")) {
+      return { targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "settings")!, intent: "live_accounts" };
+    }
+    if (q.includes("মাইনাস") || q.includes("নেগেটিভ") || q.includes("negative")) {
+      return { targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "expenses")!, intent: "actions" };
+    }
+    return { targetModule, intent: "live_accounts" };
+  }
+
+  if (
+    q.includes("রিসিট") ||
+    q.includes("ছবি") ||
+    q.includes("chobi") ||
+    q.includes("imgbb") ||
+    q.includes("upload") ||
+    q.includes("attach")
+  ) {
+    return { targetModule, intent: "attachments" };
+  }
+
+  if (
+    q.includes("ইমেইল") ||
+    q.includes("মেইল") ||
+    q.includes("mail") ||
+    q.includes("email") ||
+    q.includes("smtp") ||
+    q.includes("স্প্যাম") ||
+    q.includes("spam")
+  ) {
+    if (q.includes("সেট") || q.includes("পাসওয়ার্ড") || q.includes("test") || q.includes("টেস্ট") || q.includes("setup")) {
+      return { targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "settings")!, intent: "form" };
+    }
+    return { targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "ledger")!, intent: "email_invoice" };
+  }
+
+  if (
+    q.includes("লিংক") ||
+    q.includes("enroll") ||
+    q.includes("রেজিস্ট্রেশন") ||
+    q.includes("link")
+  ) {
+    return { targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "ledger")!, intent: "enroll_link" };
+  }
+
+  if (
+    q.includes("ফিল্টার") ||
+    q.includes("খুঁজ") ||
+    q.includes("সার্চ") ||
+    q.includes("filter") ||
+    q.includes("search")
+  ) {
+    return { targetModule, intent: "filter" };
+  }
+
+  if (
+    q.includes("ডিলিট") ||
+    q.includes("মুছ") ||
+    q.includes("এডিট") ||
+    q.includes("রিভার্স") ||
+    q.includes("delete") ||
+    q.includes("cascade") ||
+    q.includes("pdf") ||
+    q.includes("print") ||
+    q.includes("প্রিন্ট") ||
+    q.includes("excel") ||
+    q.includes("এক্সপোর্ট") ||
+    q.includes("export")
+  ) {
+    return { targetModule, intent: "actions" };
+  }
+
+  if (
+    q.includes("ফিলাপ") ||
+    q.includes("পূরণ") ||
+    q.includes("ফর্ম") ||
+    q.includes("যোগ কর") ||
+    q.includes("তৈরি কর") ||
+    q.includes("fillup") ||
+    q.includes("puron") ||
+    q.includes("banabo") ||
+    q.includes("add") ||
+    q.includes("fill") ||
+    q.includes("form") ||
+    q.includes("create") ||
+    q.includes("transfer") ||
+    q.includes("ট্রান্সফার") ||
+    q.includes("kivabe")
+  ) {
+    return { targetModule, intent: "form" };
+  }
+
+  return { targetModule, intent: "overview" };
+}
+
+export function generateSmartAssistantReply({
+  question,
+  intentHint,
+  pathname,
+  liveContext,
+}: {
+  question: string;
+  intentHint?: string;
+  pathname: string;
+  liveContext?: LiveFinanceContext;
+}): AssistantReply {
+  const currentModule = resolveModuleByPath(pathname);
+
+  // Handle explicit jump intents from pre-set buttons cleanly
+  if (intentHint?.startsWith("jump:")) {
+    const key = intentHint.replace("jump:", "");
+    const target = MODULE_KNOWLEDGE.find((m) => m.key === key) || currentModule;
+    return {
+      answer: `${target.summaryBn}\n\n${target.formGuideBn}`,
+      moduleTitle: target.title,
+      quickLinks: target.quickLinks,
+      suggestedPresets: target.presets,
+      source: "knowledge-engine",
+    };
+  }
+
+  const detected = intentHint
+    ? {
+        targetModule:
+          intentHint === "enroll_link" || intentHint === "email_invoice"
+            ? MODULE_KNOWLEDGE.find((m) => m.key === "ledger") || currentModule
+            : currentModule,
+        intent: intentHint,
+      }
+    : detectIntent(question, currentModule);
+
+  const mod = detected.targetModule;
+  let answer = "";
+
+  switch (detected.intent) {
+    case "form":
+      answer = mod.formGuideBn;
+      break;
+    case "filter":
+      answer = mod.tableFilterGuideBn;
+      break;
+    case "actions":
+    case "voucher":
+      answer = `${mod.actionsAndRulesBn}\n\n${mod.tableFilterGuideBn}`;
+      break;
+    case "attachments":
+      answer =
+        "**রিসিট বা ইনভয়েস ছবি আপলোডের নিয়ম:**\n• ফর্মের নিচে **Attachment (Receipt / Invoice)** অপশন থেকে `PNG`, `JPG`, `WEBP` (সর্বোচ্চ ৫ মেগাবাইট) অথবা `PDF` ফাইল সিলেক্ট করুন।\n• ছবি আপলোড করলে তা সরাসরি **ImgBB ক্লাউডে** নিরাপদভাবে হোস্ট হবে এবং টেবিল ও ডিটেইল পেজ থেকে যেকোনো সময় ক্লিক করে দেখা যাবে।";
+      break;
+    case "enroll_link":
+      answer = [
+        "**Teacher / Employee সেলফ-রেজিস্ট্রেশন লিংক তৈরির নিয়ম:**",
+        "1. **Ledger & Staff (`/ledger`)** পেজে গিয়ে **Registration Link** বাটনে ক্লিক করুন।",
+        "2. কাদের জন্য লিংক বানাতে চান তা সিলেক্ট করুন (`Teacher & Staff`, `Only Teachers`, বা `Only Staff`) এবং মেয়াদ (যেমন ৩০ দিন) দিন।",
+        "3. **Generate Link** চাপলে একটি নিরাপদ `/enroll?token=...` লিংক তৈরি হবে — **Copy** করে টিচারদের পাঠালে তারা নিজেরাই নাম, পদবি, ইমেইল ও ফোন দিয়ে এনরোল করতে পারবে।",
+      ].join("\n");
+      break;
+    case "email_invoice":
+      answer = [
+        "**পেমেন্ট করলে ইনভয়েস PDF ইমেইল যাওয়ার নিয়ম:**",
+        `• Gmail SMTP স্ট্যাটাস: **${liveContext?.smtpConfigured ? `চালু (${liveContext.smtpUser})` : "Settings থেকে সেট করুন"}**।`,
+        "• টিচার বা এমপ্লয়ির প্রোফাইলে **Email** সেট করা থাকলে **Record Payment** ফর্মে *Send Invoice PDF via Email* টিক দেওয়া থাকে।",
+        "• পেমেন্ট সেভ করার সাথে সাথেই **Zahidul Islam (Chairman of Mentorship)** স্বাক্ষরিত অফিশিয়াল A4 PDF ইনভয়েস ইমেইলে পৌঁছে যাবে। পরে পাঠাতে চাইলে টেবিলের **Mail** আইকনে ক্লিক করুন।",
+      ].join("\n");
+      break;
+    case "live_accounts":
+    case "live_settings":
+      answer = buildLiveAccountsReply(liveContext);
+      break;
+    case "categories":
+      answer =
+        "**নতুন Category যোগ করার নিয়ম (`/settings`):**\n• Settings পেজের **Transaction Categories** কার্ডে Name লিখুন, Type সিলেক্ট করুন (`Debit`, `Credit`, বা `Purchase`), পছন্দের Color বেছে নিয়ে **Add** চাপুন। সাথে সাথেই ফর্মগুলোতে নতুন ক্যাটাগরি চলে আসবে।";
+      break;
+    case "users":
+      answer =
+        "**নতুন ইউজার ও পাসওয়ার্ড পরিবর্তন (`/settings`):**\n• **Change Password** কার্ডে বর্তমান ও নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) দিয়ে আপডেট করুন।\n• অ্যাডমিন হলে **Team Users** কার্ড থেকে Name, Email, Password ও Role (`Admin`, `Accountant`, `Viewer`) দিয়ে নতুন অ্যাকাউন্ট তৈরি করতে পারবেন।";
+      break;
+    case "summary":
+    case "overview":
+    default:
+      answer = `${mod.summaryBn}\n\n${mod.formGuideBn}\n\n**টেবিল ও ফিল্টার:**\n${mod.tableFilterGuideBn}`;
+      break;
+  }
+
+  return {
+    answer,
+    moduleTitle: mod.title,
+    quickLinks: mod.quickLinks,
+    suggestedPresets: mod.presets,
+    source: "knowledge-engine",
+  };
+}
