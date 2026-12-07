@@ -20,21 +20,42 @@ import { EnableCascadeDeletes1733530000000 } from "./migrations/1733530000000-En
 import { AddCategoryCodesAndLineItems1733540000000 } from "./migrations/1733540000000-AddCategoryCodesAndLineItems";
 import { AddPerformanceIndexes1733550000000 } from "./migrations/1733550000000-AddPerformanceIndexes";
 
-const entities = [
-  User,
-  FinancialAccount,
-  TransactionCategory,
-  Employee,
-  Transaction,
-  EmployeePayment,
-  Purchase,
-  Asset,
-  Attachment,
-  AuditLog,
-  CompanySetting,
+const ENTITY_NAME_MAP: ReadonlyArray<[abstract new (...args: never[]) => unknown, string]> = [
+  [User, "User"],
+  [FinancialAccount, "FinancialAccount"],
+  [TransactionCategory, "TransactionCategory"],
+  [Employee, "Employee"],
+  [Transaction, "Transaction"],
+  [EmployeePayment, "EmployeePayment"],
+  [Purchase, "Purchase"],
+  [Asset, "Asset"],
+  [Attachment, "Attachment"],
+  [AuditLog, "AuditLog"],
+  [CompanySetting, "CompanySetting"],
 ];
 
+/**
+ * Next.js/SWC production minification shrinks entity class `.name` values to
+ * single letters (e.g. "l", "h"). TypeORM's SubjectTopologicalSorter uses
+ * `EntityMetadata.targetName` (derived from `target.name`) as graph node keys,
+ * so two minified entities sharing a letter trigger `Cyclic dependency: "l"`.
+ * Restoring canonical class names before DataSource initialization prevents that.
+ */
+function restoreCanonicalEntityNames() {
+  for (const [EntityClass, canonicalName] of ENTITY_NAME_MAP) {
+    if (EntityClass.name !== canonicalName) {
+      Object.defineProperty(EntityClass, "name", {
+        value: canonicalName,
+        configurable: true,
+      });
+    }
+  }
+}
+
+const entities = ENTITY_NAME_MAP.map(([EntityClass]) => EntityClass);
+
 function createDataSource(): DataSource {
+  restoreCanonicalEntityNames();
   const databaseUrl = process.env.DATABASE_URL;
   const isLocal =
     !databaseUrl ||
@@ -66,7 +87,7 @@ function createDataSource(): DataSource {
   });
 }
 
-const SCHEMA_VERSION = "2026-12-07-perf-v6";
+const SCHEMA_VERSION = "2026-12-07-entitynames-v7";
 
 const globalForDb = globalThis as unknown as {
   __mentorshipDataSource?: DataSource;
@@ -117,6 +138,7 @@ export async function getDataSource(): Promise<DataSource> {
   }
 
   if (!globalForDb.__mentorshipInitPromise) {
+    restoreCanonicalEntityNames();
     globalForDb.__mentorshipInitPromise = ds.initialize().catch((err) => {
       globalForDb.__mentorshipInitPromise = undefined;
       globalForDb.__mentorshipDataSource = undefined;
