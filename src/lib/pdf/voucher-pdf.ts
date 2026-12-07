@@ -1,8 +1,15 @@
 "use client";
 
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import type jsPDF from "jspdf";
 import { amountToWords, formatCurrency } from "@/lib/money";
+
+async function loadPdfLibs() {
+  const [{ default: JsPDF }, { default: autoTable }] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
+  return { JsPDF, autoTable };
+}
 import type { TransactionLineItem } from "@/entities/Transaction";
 import {
   formatDateDisplay,
@@ -113,8 +120,9 @@ export interface VoucherData {
   currencySymbol?: string;
 }
 
-export function downloadTransactionVoucherPdf(v: VoucherData) {
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+export async function downloadTransactionVoucherPdf(v: VoucherData) {
+  const { JsPDF, autoTable } = await loadPdfLibs();
+  const doc = new JsPDF({ unit: "mm", format: "a4" });
   const sym = v.currencySymbol || "BDT ";
   const pdfSym = sym === "৳" ? "BDT " : sym;
 
@@ -239,8 +247,9 @@ export interface EmployeePaymentVoucherData {
   description?: string | null;
 }
 
-export function downloadEmployeePaymentVoucherPdf(p: EmployeePaymentVoucherData) {
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+export async function downloadEmployeePaymentVoucherPdf(p: EmployeePaymentVoucherData) {
+  const { JsPDF, autoTable } = await loadPdfLibs();
+  const doc = new JsPDF({ unit: "mm", format: "a4" });
   const title =
     p.roleType === "teacher"
       ? "Teacher Payment Voucher"
@@ -294,8 +303,9 @@ export interface PurchaseVoucherData {
   description?: string | null;
 }
 
-export function downloadPurchaseVoucherPdf(p: PurchaseVoucherData) {
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+export async function downloadPurchaseVoucherPdf(p: PurchaseVoucherData) {
+  const { JsPDF, autoTable } = await loadPdfLibs();
+  const doc = new JsPDF({ unit: "mm", format: "a4" });
   addBrandingHeader(
     doc,
     "Purchase Voucher",
@@ -331,7 +341,7 @@ export function downloadPurchaseVoucherPdf(p: PurchaseVoucherData) {
   doc.save(`${p.referenceNumber}.pdf`);
 }
 
-export function downloadTableReportPdf(params: {
+export async function downloadTableReportPdf(params: {
   title: string;
   subtitle?: string;
   columns: string[];
@@ -339,7 +349,8 @@ export function downloadTableReportPdf(params: {
   summaryLines?: Array<[string, string]>;
   filename: string;
 }) {
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const { JsPDF, autoTable } = await loadPdfLibs();
+  const doc = new JsPDF({ unit: "mm", format: "a4" });
   addBrandingHeader(
     doc,
     params.title,

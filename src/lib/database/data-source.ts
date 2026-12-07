@@ -18,6 +18,7 @@ import { AddAttachmentExternalUrl1733510000000 } from "./migrations/173351000000
 import { AddSmtpSettings1733520000000 } from "./migrations/1733520000000-AddSmtpSettings";
 import { EnableCascadeDeletes1733530000000 } from "./migrations/1733530000000-EnableCascadeDeletes";
 import { AddCategoryCodesAndLineItems1733540000000 } from "./migrations/1733540000000-AddCategoryCodesAndLineItems";
+import { AddPerformanceIndexes1733550000000 } from "./migrations/1733550000000-AddPerformanceIndexes";
 
 const entities = [
   User,
@@ -53,16 +54,19 @@ function createDataSource(): DataSource {
       AddSmtpSettings1733520000000,
       EnableCascadeDeletes1733530000000,
       AddCategoryCodesAndLineItems1733540000000,
+      AddPerformanceIndexes1733550000000,
     ],
     extra: {
-      max: 5,
-      idleTimeoutMillis: 30000,
+      max: 10,
+      min: 1,
+      idleTimeoutMillis: 60000,
       connectionTimeoutMillis: 10000,
+      keepAlive: true,
     },
   });
 }
 
-const SCHEMA_VERSION = "2026-12-07-vouchers-v5";
+const SCHEMA_VERSION = "2026-12-07-perf-v6";
 
 const globalForDb = globalThis as unknown as {
   __mentorshipDataSource?: DataSource;

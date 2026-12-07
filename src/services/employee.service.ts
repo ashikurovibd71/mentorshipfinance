@@ -44,18 +44,24 @@ export async function listEmployees(filters?: {
   }
 
   qb.orderBy("emp.name", "ASC");
-  const employees = await qb.getMany();
 
-  // Compute total paid per employee
-  const rawSums = await ds
-    .getRepository<EmployeePayment>(TABLES.EmployeePayment)
-    .createQueryBuilder("ep")
-    .select("ep.employeeId", "employeeId")
-    .addSelect("COALESCE(SUM(ep.amount), 0)", "totalPaid")
-    .addSelect("COUNT(ep.id)", "paymentCount")
-    .where("ep.deletedAt IS NULL")
-    .groupBy("ep.employeeId")
-    .getRawMany<{ employeeId: string; totalPaid: string; paymentCount: string }>();
+  // Run employee list and payment sums in parallel to avoid extra network latency
+  const [employees, rawSums] = await Promise.all([
+    qb.getMany(),
+    ds
+      .getRepository<EmployeePayment>(TABLES.EmployeePayment)
+      .createQueryBuilder("ep")
+      .select("ep.employeeId", "employeeId")
+      .addSelect("COALESCE(SUM(ep.amount), 0)", "totalPaid")
+      .addSelect("COUNT(ep.id)", "paymentCount")
+      .where("ep.deletedAt IS NULL")
+      .groupBy("ep.employeeId")
+      .getRawMany<{
+        employeeId: string;
+        totalPaid: string;
+        paymentCount: string;
+      }>(),
+  ]);
 
   const sumMap = new Map(
     rawSums.map((r) => [

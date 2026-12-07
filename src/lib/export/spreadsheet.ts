@@ -1,6 +1,6 @@
 "use client";
 
-import writeXlsxFile, { type SheetData } from "write-excel-file/browser";
+import type { SheetData } from "write-excel-file/browser";
 
 export function exportToCsv(
   filename: string,
@@ -38,6 +38,7 @@ export async function exportToExcel(
   headers: string[],
   rows: Array<Array<string | number>>
 ) {
+  const { default: writeXlsxFile } = await import("write-excel-file/browser");
   const sheetData: SheetData = [
     headers.map((h) => ({
       value: h,

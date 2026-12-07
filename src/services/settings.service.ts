@@ -1,3 +1,4 @@
+import { cache } from "react";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { getDataSource } from "@/lib/database/data-source";
@@ -45,7 +46,26 @@ export function sanitizeSettingsForClient(settings: CompanySetting) {
   };
 }
 
-export async function getCompanySettings() {
+const SETTINGS_CACHE_TTL_MS = 30_000;
+const globalCache = globalThis as unknown as {
+  __mfSettingsCache?: { data: CompanySetting; expiresAt: number };
+  __mfCategoriesCache?: { data: TransactionCategory[]; expiresAt: number };
+};
+
+export function invalidateSettingsCache() {
+  globalCache.__mfSettingsCache = undefined;
+}
+
+export function invalidateCategoriesCache() {
+  globalCache.__mfCategoriesCache = undefined;
+}
+
+export const getCompanySettings = cache(async () => {
+  const cached = globalCache.__mfSettingsCache;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
   const ds = await getDataSource();
   const repo = ds.getRepository<CompanySetting>(TABLES.CompanySetting);
   let settings = await repo.findOne({ where: {} });
@@ -67,8 +87,12 @@ export async function getCompanySettings() {
       })
     );
   }
+  globalCache.__mfSettingsCache = {
+    data: settings,
+    expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS,
+  };
   return settings;
-}
+});
 
 export async function updateCompanySettings(
   rawInput: z.input<typeof settingsSchema>,
@@ -115,6 +139,7 @@ export async function updateCompanySettings(
     }
 
     const saved = await repo.save(settings);
+    invalidateSettingsCache();
 
     await recordAuditLog(manager, {
       actor,
@@ -128,21 +153,30 @@ export async function updateCompanySettings(
   });
 }
 
-export async function listCategories(type?: CategoryType) {
-  const ds = await getDataSource();
-  const qb = ds
-    .getRepository<TransactionCategory>(TABLES.TransactionCategory)
-    .createQueryBuilder("cat")
-    .where("cat.isActive = true");
-  if (type) {
-    qb.andWhere("cat.type = :type", { type });
+export const listCategories = cache(async (type?: CategoryType) => {
+  const cached = globalCache.__mfCategoriesCache;
+  let allActive: TransactionCategory[];
+
+  if (cached && cached.expiresAt > Date.now()) {
+    allActive = cached.data;
+  } else {
+    const ds = await getDataSource();
+    allActive = await ds
+      .getRepository<TransactionCategory>(TABLES.TransactionCategory)
+      .createQueryBuilder("cat")
+      .where("cat.isActive = true")
+      .orderBy("cat.type", "ASC")
+      .addOrderBy("cat.code", "ASC", "NULLS LAST")
+      .addOrderBy("cat.name", "ASC")
+      .getMany();
+    globalCache.__mfCategoriesCache = {
+      data: allActive,
+      expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS,
+    };
   }
-  return qb
-    .orderBy("cat.type", "ASC")
-    .addOrderBy("cat.code", "ASC", "NULLS LAST")
-    .addOrderBy("cat.name", "ASC")
-    .getMany();
-}
+
+  return type ? allActive.filter((c) => c.type === type) : allActive;
+});
 
 export async function createCategory(
   rawInput: z.input<typeof categorySchema>,
@@ -173,6 +207,7 @@ export async function createCategory(
         isActive: true,
       })
     );
+    invalidateCategoriesCache();
 
     await recordAuditLog(manager, {
       actor,
@@ -207,6 +242,7 @@ export async function updateCategory(
     existing.description = input.description || null;
     existing.color = input.color;
     const saved = await repo.save(existing);
+    invalidateCategoriesCache();
 
     await recordAuditLog(manager, {
       actor,
@@ -232,6 +268,7 @@ export async function deleteCategory(id: string, actor: SessionPayload) {
 
     existing.isActive = false;
     await repo.save(existing);
+    invalidateCategoriesCache();
 
     await recordAuditLog(manager, {
       actor,
