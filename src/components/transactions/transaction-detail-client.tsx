@@ -367,16 +367,18 @@ export function TransactionDetailClient({
         onClose={() => setEditOpen(false)}
         maxWidthClass="w-[min(95vw,680px)]"
       >
-        <TransactionForm
-          kind={kind}
-          accounts={accounts}
-          categories={categories}
-          initialData={tx}
-          onSuccess={() => {
-            setEditOpen(false);
-            void reloadTx();
-          }}
-        />
+        {editOpen ? (
+          <TransactionForm
+            kind={kind}
+            accounts={accounts}
+            categories={categories}
+            initialData={tx}
+            onSuccess={() => {
+              setEditOpen(false);
+              void reloadTx();
+            }}
+          />
+        ) : null}
       </ModalDialog>
 
       <VoucherPreviewModal

@@ -39,6 +39,9 @@ export function ModalDialog({
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
+        if (dialogRef.current?.querySelector('[data-combobox-open="true"]')) {
+          return;
+        }
         onClose();
       }}
       className={`m-auto ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl`}

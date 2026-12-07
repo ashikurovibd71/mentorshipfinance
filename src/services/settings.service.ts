@@ -199,13 +199,38 @@ export async function createCategory(
 
   return ds.transaction(async (manager) => {
     const repo = manager.getRepository<TransactionCategory>(TABLES.TransactionCategory);
-    const exists = await repo.findOne({
-      where: { name: input.name, type: input.type },
-    });
+    const exists = await repo
+      .createQueryBuilder("cat")
+      .where("LOWER(cat.name) = LOWER(:name)", { name: input.name })
+      .andWhere("cat.type = :type", { type: input.type })
+      .getOne();
+
     if (exists) {
-      throw new ConflictError(
-        `Category "${input.name}" already exists for ${input.type}`
-      );
+      if (exists.isActive) {
+        throw new ConflictError(
+          `Category "${input.name}" already exists for ${input.type}`
+        );
+      }
+
+      exists.isActive = true;
+      if (input.code && !exists.code) {
+        exists.code = input.code;
+      }
+      if (input.description) {
+        exists.description = input.description;
+      }
+      const reactivated = await repo.save(exists);
+      invalidateCategoriesCache();
+
+      await recordAuditLog(manager, {
+        actor,
+        action: "CREATE",
+        entityType: "TransactionCategory",
+        entityId: reactivated.id,
+        summary: `Reactivated ${input.type} category "${reactivated.name}"`,
+      });
+
+      return reactivated;
     }
 
     const created = await repo.save(

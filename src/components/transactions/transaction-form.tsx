@@ -13,20 +13,20 @@ import {
 import { PAYMENT_METHOD_OPTIONS, todayIsoDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import {
+  type CategoryOption,
+  findExactCategoryMatch,
+} from "@/lib/category-utils";
+import { CategoryCombobox } from "./category-combobox";
 import type { TransactionLineItem } from "@/entities/Transaction";
+
+export type { CategoryOption };
 
 export interface AccountOption {
   id: string;
   name: string;
   accountType: "bank" | "cash";
   currentBalance: string;
-}
-
-export interface CategoryOption {
-  id: string;
-  code?: string | null;
-  name: string;
-  type: string;
 }
 
 export interface EditableTransaction {
@@ -48,6 +48,7 @@ export interface EditableTransaction {
 interface DraftLine {
   id: string;
   categoryId: string;
+  categoryName: string;
   categoryCode: string;
   particulars: string;
   amount: string;
@@ -58,13 +59,19 @@ function buildInitialLines(
   categories: CategoryOption[]
 ): DraftLine[] {
   if (initialData?.lineItems && initialData.lineItems.length > 0) {
-    return initialData.lineItems.map((item, idx) => ({
-      id: `line-${idx}-${item.categoryId || "custom"}`,
-      categoryId: item.categoryId || "",
-      categoryCode: item.categoryCode || "",
-      particulars: item.particulars || "",
-      amount: item.amount || "",
-    }));
+    return initialData.lineItems.map((item, idx) => {
+      const matched = item.categoryId
+        ? categories.find((c) => c.id === item.categoryId)
+        : undefined;
+      return {
+        id: `line-${idx}-${item.categoryId || "custom"}`,
+        categoryId: item.categoryId || "",
+        categoryName: matched?.name || "",
+        categoryCode: item.categoryCode || matched?.code || "",
+        particulars: item.particulars || "",
+        amount: item.amount || "",
+      };
+    });
   }
 
   if (initialData) {
@@ -73,6 +80,7 @@ function buildInitialLines(
       {
         id: "line-0",
         categoryId: initialData.categoryId || "",
+        categoryName: matched?.name || "",
         categoryCode: matched?.code || "",
         particulars: initialData.title || matched?.name || "",
         amount: initialData.amount || "",
@@ -80,13 +88,13 @@ function buildInitialLines(
     ];
   }
 
-  const firstCat = categories[0];
   return [
     {
       id: "line-0",
-      categoryId: firstCat?.id || "",
-      categoryCode: firstCat?.code || "",
-      particulars: firstCat?.name || "",
+      categoryId: "",
+      categoryName: "",
+      categoryCode: "",
+      particulars: "",
       amount: "",
     },
   ];
@@ -129,10 +137,23 @@ export function TransactionForm({
     initialData?.description || ""
   );
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const [availableCategories, setAvailableCategories] =
+    React.useState<CategoryOption[]>(categories);
   const [lines, setLines] = React.useState<DraftLine[]>(() =>
     buildInitialLines(initialData, categories)
   );
   const [submitting, setSubmitting] = React.useState(false);
+
+  React.useEffect(() => {
+    setAvailableCategories((prev) => {
+      const byId = new Map<string, CategoryOption>();
+      for (const cat of categories) byId.set(cat.id, cat);
+      for (const cat of prev) {
+        if (!byId.has(cat.id)) byId.set(cat.id, cat);
+      }
+      return Array.from(byId.values());
+    });
+  }, [categories]);
 
   const liveTotal = React.useMemo(() => {
     let totalCents = 0n;
@@ -152,17 +173,14 @@ export function TransactionForm({
   const liveWords = React.useMemo(() => amountToWords(liveTotal), [liveTotal]);
 
   function handleAddLine() {
-    const usedIds = new Set(lines.map((l) => l.categoryId));
-    const nextCat =
-      categories.find((c) => !usedIds.has(c.id)) || categories[0];
-
     setLines((prev) => [
       ...prev,
       {
         id: `line-${Date.now()}-${prev.length}`,
-        categoryId: nextCat?.id || "",
-        categoryCode: nextCat?.code || "",
-        particulars: nextCat?.name || "",
+        categoryId: "",
+        categoryName: "",
+        categoryCode: "",
+        particulars: "",
         amount: "",
       },
     ]);
@@ -173,21 +191,128 @@ export function TransactionForm({
     setLines((prev) => prev.filter((l) => l.id !== lineId));
   }
 
-  function handleCategorySelect(lineId: string, categoryId: string) {
-    const cat = categories.find((c) => c.id === categoryId);
+  const createInlineCategory = React.useCallback(
+    async (
+      rawName: string,
+      preferredCode?: string
+    ): Promise<CategoryOption | null> => {
+      const trimmed = rawName.trim();
+      if (trimmed.length < 2) {
+        toast.error("Category name must be at least 2 characters");
+        return null;
+      }
+
+      const existing = findExactCategoryMatch(availableCategories, trimmed);
+      if (existing) {
+        return existing;
+      }
+
+      try {
+        const res = await fetch("/api/categories", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: trimmed,
+            type: kind,
+            code: preferredCode?.trim() || null,
+            color: isIncome ? "#0f766e" : "#950d4d",
+          }),
+        });
+
+        const json = await res.json();
+
+        if (res.status === 409) {
+          const listRes = await fetch(`/api/categories?type=${kind}`);
+          if (listRes.ok) {
+            const listJson = await listRes.json();
+            const fresh: CategoryOption[] = listJson.categories || [];
+            setAvailableCategories(fresh);
+            const matched = findExactCategoryMatch(fresh, trimmed);
+            if (matched) return matched;
+          }
+          toast.error(json.error || "Category already exists");
+          return null;
+        }
+
+        if (!res.ok || !json.category) {
+          toast.error(json.error || "Failed to add category");
+          return null;
+        }
+
+        const created: CategoryOption = json.category;
+        setAvailableCategories((prev) =>
+          prev.some((c) => c.id === created.id) ? prev : [...prev, created]
+        );
+        toast.success(`Category "${created.name}" added`);
+        return created;
+      } catch {
+        toast.error("Network error while creating category");
+        return null;
+      }
+    },
+    [availableCategories, isIncome, kind]
+  );
+
+  function handleCategoryTextChange(lineId: string, text: string) {
     setLines((prev) =>
       prev.map((line) => {
         if (line.id !== lineId) return line;
-        const wasPreviousCategoryName =
-          !line.particulars.trim() ||
-          categories.some((c) => c.name === line.particulars.trim());
+        const selectedCat = line.categoryId
+          ? availableCategories.find((c) => c.id === line.categoryId)
+          : undefined;
+        const stillMatchesSelected =
+          selectedCat &&
+          selectedCat.name.trim().toLowerCase() === text.trim().toLowerCase();
         return {
           ...line,
-          categoryId,
-          categoryCode: cat?.code || "",
-          particulars: wasPreviousCategoryName
-            ? cat?.name || ""
-            : line.particulars,
+          categoryName: text,
+          categoryId: stillMatchesSelected ? line.categoryId : "",
+        };
+      })
+    );
+  }
+
+  function handleCategorySelect(lineId: string, cat: CategoryOption | null) {
+    setLines((prev) =>
+      prev.map((line) => {
+        if (line.id !== lineId) return line;
+        const prevCat = line.categoryId
+          ? availableCategories.find((c) => c.id === line.categoryId)
+          : undefined;
+
+        if (!cat) {
+          const particularsMatchedCategory =
+            line.particulars.trim() === line.categoryName.trim() ||
+            (prevCat && line.particulars.trim() === prevCat.name);
+          const codeMatchedCategory =
+            prevCat?.code && line.categoryCode === prevCat.code;
+          return {
+            ...line,
+            categoryId: "",
+            categoryName: "",
+            categoryCode: codeMatchedCategory ? "" : line.categoryCode,
+            particulars: particularsMatchedCategory ? "" : line.particulars,
+          };
+        }
+
+        const wasPreviousCategoryName =
+          !line.particulars.trim() ||
+          availableCategories.some((c) => c.name === line.particulars.trim()) ||
+          (line.categoryName.trim() !== "" &&
+            line.particulars.trim() === line.categoryName.trim());
+
+        const nextCode = cat.code
+          ? cat.code
+          : prevCat?.code && line.categoryCode === prevCat.code
+            ? ""
+            : line.categoryCode;
+
+        return {
+          ...line,
+          categoryId: cat.id,
+          categoryName: cat.name,
+          categoryCode: nextCode,
+          particulars: wasPreviousCategoryName ? cat.name : line.particulars,
         };
       })
     );
@@ -211,10 +336,14 @@ export function TransactionForm({
       return;
     }
 
-    const validLineItems: TransactionLineItem[] = [];
     for (let i = 0; i < lines.length; i += 1) {
       const row = lines[i];
-      if (!row.particulars.trim()) {
+      const typedCat = row.categoryName.trim();
+      if (typedCat && !row.categoryId && typedCat.length < 2) {
+        toast.error(`Row ${i + 1}: Category name must be at least 2 characters`);
+        return;
+      }
+      if (!row.particulars.trim() && !typedCat) {
         toast.error(`Row ${i + 1}: Particulars / Category description is required`);
         return;
       }
@@ -224,12 +353,6 @@ export function TransactionForm({
           toast.error(`Row ${i + 1}: Amount must be greater than zero`);
           return;
         }
-        validLineItems.push({
-          categoryId: row.categoryId || null,
-          categoryCode: row.categoryCode.trim(),
-          particulars: row.particulars.trim(),
-          amount: fromCents(cents),
-        });
       } catch {
         toast.error(`Row ${i + 1}: Enter a valid numeric amount`);
         return;
@@ -238,6 +361,85 @@ export function TransactionForm({
 
     setSubmitting(true);
     try {
+      let workingCategories = [...availableCategories];
+      const resolvedRows: Array<{
+        lineId: string;
+        categoryId: string | null;
+        categoryName: string;
+        categoryCode: string;
+        particulars: string;
+        amount: string;
+      }> = [];
+
+      for (let i = 0; i < lines.length; i += 1) {
+        const row = lines[i];
+        let resolvedCatId = row.categoryId || null;
+        let resolvedCatName = row.categoryName.trim();
+        let resolvedCatCode = row.categoryCode.trim();
+
+        if (resolvedCatName && !resolvedCatId) {
+          const matched = findExactCategoryMatch(
+            workingCategories,
+            resolvedCatName
+          );
+          if (matched) {
+            resolvedCatId = matched.id;
+            resolvedCatName = matched.name;
+            if (!resolvedCatCode && matched.code) {
+              resolvedCatCode = matched.code;
+            }
+          } else {
+            const created = await createInlineCategory(
+              resolvedCatName,
+              resolvedCatCode
+            );
+            if (!created) {
+              return;
+            }
+            workingCategories = [...workingCategories, created];
+            resolvedCatId = created.id;
+            resolvedCatName = created.name;
+            if (!resolvedCatCode && created.code) {
+              resolvedCatCode = created.code;
+            }
+          }
+        }
+
+        const resolvedParticulars =
+          row.particulars.trim() || resolvedCatName;
+        const cents = toCents(row.amount);
+
+        resolvedRows.push({
+          lineId: row.id,
+          categoryId: resolvedCatId,
+          categoryName: resolvedCatName,
+          categoryCode: resolvedCatCode,
+          particulars: resolvedParticulars,
+          amount: fromCents(cents),
+        });
+      }
+
+      setLines((prev) =>
+        prev.map((line) => {
+          const updated = resolvedRows.find((r) => r.lineId === line.id);
+          if (!updated) return line;
+          return {
+            ...line,
+            categoryId: updated.categoryId || "",
+            categoryName: updated.categoryName || line.categoryName,
+            categoryCode: updated.categoryCode,
+            particulars: updated.particulars,
+          };
+        })
+      );
+
+      const validLineItems: TransactionLineItem[] = resolvedRows.map((r) => ({
+        categoryId: r.categoryId,
+        categoryCode: r.categoryCode,
+        particulars: r.particulars,
+        amount: r.amount,
+      }));
+
       const cleanPayload = {
         type: kind,
         title: title.trim(),
@@ -444,23 +646,23 @@ export function TransactionForm({
                       className="h-9 font-mono text-xs"
                     />
                   </td>
-                  <td className="px-3 py-2">
-                    <Select
-                      aria-label={`Row ${index + 1} category`}
-                      value={line.categoryId}
-                      onChange={(e) =>
-                        handleCategorySelect(line.id, e.target.value)
+                  <td className="px-3 py-2 min-w-[210px]">
+                    <CategoryCombobox
+                      ariaLabel={`Row ${index + 1} category`}
+                      categories={availableCategories}
+                      valueId={line.categoryId}
+                      valueName={line.categoryName}
+                      placeholder="Type to search or add..."
+                      onChangeText={(text) =>
+                        handleCategoryTextChange(line.id, text)
                       }
-                      className="h-9 text-xs"
-                    >
-                      <option value="">Custom / Uncategorized</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.code ? `${cat.code} - ` : ""}
-                          {cat.name}
-                        </option>
-                      ))}
-                    </Select>
+                      onSelectCategory={(cat) =>
+                        handleCategorySelect(line.id, cat)
+                      }
+                      onCreateCategory={(name) =>
+                        createInlineCategory(name, line.categoryCode)
+                      }
+                    />
                   </td>
                   <td className="px-3 py-2">
                     <Input
