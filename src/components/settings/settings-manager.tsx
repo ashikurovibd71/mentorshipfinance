@@ -2,7 +2,21 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Edit3, Eye, EyeOff, Mail, Plus, Send, Shield, Tag, Trash2, UserPlus } from "lucide-react";
+import {
+  Clock,
+  Database,
+  Download,
+  Edit3,
+  Eye,
+  EyeOff,
+  Mail,
+  Plus,
+  Send,
+  Shield,
+  Tag,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +48,9 @@ interface SettingsData {
   smtpPass?: string | null;
   smtpFromName?: string | null;
   hasSmtpPass?: boolean;
+  backupEnabled?: boolean;
+  backupEmail?: string | null;
+  lastBackupAt?: string | Date | null;
 }
 
 interface CategoryItem {
@@ -84,6 +101,8 @@ export function SettingsManager({
   const [users, setUsers] = React.useState(initialUsers);
   const [savingSettings, setSavingSettings] = React.useState(false);
   const [savingSmtp, setSavingSmtp] = React.useState(false);
+  const [savingBackup, setSavingBackup] = React.useState(false);
+  const [runningBackup, setRunningBackup] = React.useState(false);
   const [showSmtpPass, setShowSmtpPass] = React.useState(false);
   const [testEmail, setTestEmail] = React.useState(
     initialSettings.smtpUser || initialSettings.email || ""
@@ -176,6 +195,61 @@ export function SettingsManager({
       toast.success(`Test email sent to ${testEmail.trim()}`);
     } finally {
       setTestingSmtp(false);
+    }
+  }
+
+  async function handleSaveBackup(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingBackup(true);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Failed to update daily backup settings");
+        return;
+      }
+      if (json.settings) setSettings(json.settings);
+      toast.success("Daily backup settings saved (10:00 PM BDT)");
+      router.refresh();
+    } finally {
+      setSavingBackup(false);
+    }
+  }
+
+  async function handleRunBackupNow() {
+    setRunningBackup(true);
+    try {
+      const res = await fetch("/api/settings/backup", {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Failed to run database backup");
+        return;
+      }
+
+      if (json.emailResult?.sent) {
+        toast.success(
+          `Backup completed (${json.totalRecords ?? 0} records) and emailed to ${json.emailResult.recipient}`
+        );
+      } else {
+        toast.success(
+          `Backup completed (${json.totalRecords ?? 0} records)${
+            json.emailResult?.reason ? ` — Email skipped: ${json.emailResult.reason}` : ""
+          }`
+        );
+      }
+      setSettings((prev) => ({
+        ...prev,
+        lastBackupAt: new Date().toISOString(),
+      }));
+      router.refresh();
+    } finally {
+      setRunningBackup(false);
     }
   }
 
@@ -634,6 +708,95 @@ export function SettingsManager({
                 <p className="mt-2 text-xs text-slate-500">
                   Inbox deliverability: Reply-To and Message-ID headers automatically align with your Gmail sender domain. For maximum inbox placement at scale, ask employees to star/save your sender address or use a Google Workspace domain with SPF, DKIM, and DMARC configured.
                 </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Database className="h-4 w-4 text-brand-700" aria-hidden="true" />
+                Daily Automatic Backup (10:00 PM BDT)
+              </CardTitle>
+              <CardDescription>
+                Automatically exports all finance data every night at 10:00 PM Bangladesh Standard Time (Asia/Dhaka) and emails the sanitized JSON snapshot.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <form onSubmit={handleSaveBackup} className="space-y-4">
+                <div className="flex items-start gap-2.5">
+                  <input
+                    id="backup-enabled"
+                    type="checkbox"
+                    checked={settings.backupEnabled ?? true}
+                    onChange={(e) =>
+                      setSettings({ ...settings, backupEnabled: e.target.checked })
+                    }
+                    className="mt-1 h-4 w-4 accent-brand-700"
+                  />
+                  <label htmlFor="backup-enabled" className="text-sm text-slate-700">
+                    <strong>Enable Daily 10:00 PM BDT Backup</strong>
+                    <span className="block text-xs text-slate-500">
+                      Runs every day at 22:00 Asia/Dhaka (16:00 UTC) via Vercel Cron and local Node scheduler.
+                    </span>
+                  </label>
+                </div>
+
+                <div>
+                  <Label htmlFor="backup-email" step={1}>
+                    Backup Delivery Email
+                  </Label>
+                  <Input
+                    id="backup-email"
+                    type="email"
+                    placeholder="backup@company.com"
+                    value={settings.backupEmail || ""}
+                    onChange={(e) =>
+                      setSettings({ ...settings, backupEmail: e.target.value })
+                    }
+                  />
+                  <p className="mt-1 text-xs text-slate-500">
+                    Daily JSON backups will be sent as an email attachment using your Gmail SMTP configuration above.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-brand-700" aria-hidden="true" />
+                    Last Backup:{" "}
+                    <strong className="text-slate-900">
+                      {settings.lastBackupAt
+                        ? new Intl.DateTimeFormat("en-GB", {
+                            timeZone: "Asia/Dhaka",
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }).format(new Date(settings.lastBackupAt)) + " BDT"
+                        : "Never"}
+                    </strong>
+                  </span>
+                  <Button type="submit" size="sm" disabled={savingBackup}>
+                    {savingBackup ? "Saving..." : "Save Backup Settings"}
+                  </Button>
+                </div>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleRunBackupNow}
+                  disabled={runningBackup}
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                  {runningBackup ? "Backing up..." : "Run Backup & Email Now"}
+                </Button>
+                <a
+                  href="/api/settings/backup"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Download JSON Backup
+                </a>
               </div>
             </CardContent>
           </Card>

@@ -55,6 +55,15 @@ export class CompanySetting {
   @Column({ name: "smtp_from_name", type: "varchar", length: 160, nullable: true })
   smtpFromName: string | null;
 
+  @Column({ name: "backup_enabled", type: "boolean", default: true })
+  backupEnabled: boolean;
+
+  @Column({ name: "backup_email", type: "varchar", length: 180, nullable: true })
+  backupEmail: string | null;
+
+  @Column({ name: "last_backup_at", type: "timestamptz", nullable: true })
+  lastBackupAt: Date | null;
+
   @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 }

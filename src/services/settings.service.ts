@@ -42,6 +42,10 @@ export function sanitizeSettingsForClient(settings: CompanySetting) {
       settings.companyName,
     smtpPass: "",
     hasSmtpPass: Boolean(settings.smtpPass || process.env.SMTP_PASS),
+    backupEnabled: settings.backupEnabled ?? true,
+    backupEmail:
+      settings.backupEmail || settings.smtpUser || settings.email || "",
+    lastBackupAt: settings.lastBackupAt ?? null,
     updatedAt: settings.updatedAt,
   };
 }
@@ -136,6 +140,14 @@ export async function updateCompanySettings(
     }
     if (input.smtpFromName !== undefined) {
       settings.smtpFromName = input.smtpFromName || settings.companyName;
+    }
+    if (typeof input.backupEnabled === "boolean") {
+      settings.backupEnabled = input.backupEnabled;
+    }
+    if (input.backupEmail !== undefined) {
+      settings.backupEmail = input.backupEmail
+        ? input.backupEmail.toLowerCase()
+        : null;
     }
 
     const saved = await repo.save(settings);

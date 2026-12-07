@@ -10,7 +10,8 @@
     "test": "vitest run",
     "db:migrate": "tsx src/lib/database/migrate.ts",
     "db:seed": "tsx src/lib/database/seed.ts",
-    "db:setup": "tsx src/lib/database/migrate.ts && tsx src/lib/database/seed.ts"
+    "db:setup": "tsx src/lib/database/migrate.ts && tsx src/lib/database/seed.ts",
+    "db:backup": "tsx src/lib/database/backup.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

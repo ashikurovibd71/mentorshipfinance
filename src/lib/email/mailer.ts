@@ -404,3 +404,146 @@ export async function sendTestSmtpEmail({
     messageId: info.messageId,
   };
 }
+
+export interface BackupEmailSummary {
+  dhakaDate: string;
+  generatedAtBdt: string;
+  totalRecords: number;
+  counts: Record<string, number>;
+}
+
+export async function sendDatabaseBackupEmail({
+  toEmail,
+  fileName,
+  backupJson,
+  summary,
+  settings,
+}: {
+  toEmail: string;
+  fileName: string;
+  backupJson: string;
+  summary: BackupEmailSummary;
+  settings?: Partial<CompanySetting> | null;
+}): Promise<EmailSendResult> {
+  const smtp = resolveSmtpConfig(settings);
+  if (!smtp.enabled) {
+    return {
+      sent: false,
+      skipped: true,
+      recipient: toEmail,
+      reason: "SMTP email sending is disabled in settings.",
+    };
+  }
+  if (!smtp.user || !smtp.pass) {
+    return {
+      sent: false,
+      skipped: true,
+      recipient: toEmail,
+      reason: "Gmail SMTP email or App Password is not configured.",
+    };
+  }
+
+  const recipientAddress = toEmail.trim();
+  if (!recipientAddress) {
+    return {
+      sent: false,
+      skipped: true,
+      reason: "No backup recipient email address is configured.",
+    };
+  }
+
+  const companyName = settings?.companyName || "Mentorship Finance";
+  const replyTo = buildAlignedReplyTo(settings?.email, smtp.user);
+  const subject = `[${companyName}] Daily Database Backup - ${summary.dhakaDate} (10:00 PM BDT)`;
+  const transporter = createTransporter(smtp);
+
+  const countRowsHtml = Object.entries(summary.counts)
+    .map(
+      ([table, count]) => `
+        <tr>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #f1f5f9; color: #334155; text-transform: capitalize;">${escapeHtml(table)}</td>
+          <td style="padding: 6px 10px; border-bottom: 1px solid #f1f5f9; text-align: right; font-weight: 600; color: #0f172a; font-variant-numeric: tabular-nums;">${count.toLocaleString()}</td>
+        </tr>`
+    )
+    .join("");
+
+  const bodyHtml = `
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+    <tr>
+      <td style="background-color: ${BRAND_COLOR_HEX}; color: #ffffff; padding: 18px 22px;">
+        <h1 style="margin: 0; font-size: 18px;">${escapeHtml(companyName)}</h1>
+        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Automated Daily Database Backup (Asia/Dhaka)</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 20px 22px; font-size: 14px; line-height: 1.6; color: #334155;">
+        <p style="margin-top: 0;">Your scheduled daily database backup is attached as <strong>${escapeHtml(fileName)}</strong>.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 16px;">
+          <tr>
+            <td style="padding: 10px 14px; font-size: 13px;">
+              <strong>Backup Date:</strong> ${escapeHtml(summary.dhakaDate)}<br />
+              <strong>Generated At:</strong> ${escapeHtml(summary.generatedAtBdt)}<br />
+              <strong>Total Records:</strong> ${summary.totalRecords.toLocaleString()}
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border: 1px solid #e2e8f0; border-radius: 8px; border-collapse: collapse; font-size: 13px;">
+          <thead>
+            <tr style="background-color: #f8fafc;">
+              <th align="left" style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; color: #475569;">Collection</th>
+              <th align="right" style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; color: #475569;">Records</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${countRowsHtml}
+          </tbody>
+        </table>
+        <p style="margin-bottom: 0; margin-top: 16px; font-size: 12px; color: #64748b;">
+          Sensitive credentials (user password hashes and SMTP passwords) are excluded from this export for security.
+        </p>
+      </td>
+    </tr>
+  </table>`;
+
+  const countTextLines = Object.entries(summary.counts).map(
+    ([table, count]) => `- ${table}: ${count}`
+  );
+  const text = [
+    `${companyName} - Daily Database Backup (${summary.dhakaDate})`,
+    ``,
+    `Generated At: ${summary.generatedAtBdt}`,
+    `Total Records: ${summary.totalRecords}`,
+    ``,
+    `Summary:`,
+    ...countTextLines,
+    ``,
+    `Attached file: ${fileName}`,
+  ].join("\n");
+
+  const info = await transporter.sendMail({
+    from: { name: smtp.fromName, address: smtp.user },
+    to: recipientAddress,
+    replyTo,
+    envelope: {
+      from: smtp.user,
+      to: recipientAddress,
+    },
+    messageId: buildMessageId(smtp.user),
+    subject,
+    text,
+    html: wrapHtmlDocument(subject, bodyHtml),
+    attachments: [
+      {
+        filename: fileName,
+        content: Buffer.from(backupJson, "utf8"),
+        contentType: "application/json",
+      },
+    ],
+  });
+
+  return {
+    sent: true,
+    recipient: recipientAddress,
+    messageId: info.messageId,
+  };
+}

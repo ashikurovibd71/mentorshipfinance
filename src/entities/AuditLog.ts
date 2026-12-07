@@ -13,7 +13,8 @@ export type AuditAction =
   | "RESTORE"
   | "TRANSFER"
   | "LOGIN"
-  | "SETTINGS";
+  | "SETTINGS"
+  | "BACKUP";
 
 @Entity({ name: "audit_logs" })
 @Index("idx_audit_entity", ["entityType", "entityId"])

@@ -19,6 +19,7 @@ import { AddSmtpSettings1733520000000 } from "./migrations/1733520000000-AddSmtp
 import { EnableCascadeDeletes1733530000000 } from "./migrations/1733530000000-EnableCascadeDeletes";
 import { AddCategoryCodesAndLineItems1733540000000 } from "./migrations/1733540000000-AddCategoryCodesAndLineItems";
 import { AddPerformanceIndexes1733550000000 } from "./migrations/1733550000000-AddPerformanceIndexes";
+import { AddBackupSettings1733560000000 } from "./migrations/1733560000000-AddBackupSettings";
 
 const ENTITY_NAME_MAP: ReadonlyArray<[abstract new (...args: never[]) => unknown, string]> = [
   [User, "User"],
@@ -76,6 +77,7 @@ function createDataSource(): DataSource {
       EnableCascadeDeletes1733530000000,
       AddCategoryCodesAndLineItems1733540000000,
       AddPerformanceIndexes1733550000000,
+      AddBackupSettings1733560000000,
     ],
     extra: {
       max: 10,
@@ -87,7 +89,7 @@ function createDataSource(): DataSource {
   });
 }
 
-const SCHEMA_VERSION = "2026-12-07-entitynames-v7";
+const SCHEMA_VERSION = "2026-12-07-backup-v8";
 
 const globalForDb = globalThis as unknown as {
   __mentorshipDataSource?: DataSource;

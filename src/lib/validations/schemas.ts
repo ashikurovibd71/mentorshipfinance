@@ -212,6 +212,14 @@ export const settingsSchema = z.object({
     .nullable(),
   smtpPass: z.string().trim().max(255).optional().nullable(),
   smtpFromName: z.string().trim().max(160).optional().nullable(),
+  backupEnabled: z.boolean().optional(),
+  backupEmail: z
+    .string()
+    .trim()
+    .email("Enter a valid backup email address")
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
 });
 
 export const changePasswordSchema = z.object({
