@@ -229,9 +229,9 @@ export function ReportsManager({
                 e.preventDefault();
                 void runReport();
               }}
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 items-end"
             >
-              <div className="lg:col-span-2">
+              <div className="sm:col-span-2 lg:col-span-2 xl:col-span-2 min-w-0">
                 <Label htmlFor="rpt-type" step={1} className="text-xs">Report Type</Label>
                 <Select
                   id="rpt-type"
@@ -250,7 +250,7 @@ export function ReportsManager({
                 </Select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="rpt-from" step={2} className="text-xs">Start Date</Label>
                 <Input
                   id="rpt-from"
@@ -260,7 +260,7 @@ export function ReportsManager({
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="rpt-to" step={3} className="text-xs">End Date</Label>
                 <Input
                   id="rpt-to"
@@ -271,7 +271,7 @@ export function ReportsManager({
               </div>
 
               {reportType === "bank_statement" || reportType === "cash_statement" ? (
-                <div>
+                <div className="min-w-0">
                   <Label htmlFor="rpt-acc" step={4} className="text-xs">Account</Label>
                   <Select
                     id="rpt-acc"
@@ -293,7 +293,7 @@ export function ReportsManager({
                   </Select>
                 </div>
               ) : reportType === "yearly_financial" || reportType === "monthly_pnl" ? (
-                <div>
+                <div className="min-w-0">
                   <Label htmlFor="rpt-year" step={4} className="text-xs">Year</Label>
                   <Input
                     id="rpt-year"
@@ -305,7 +305,7 @@ export function ReportsManager({
                   />
                 </div>
               ) : (
-                <div>
+                <div className="min-w-0">
                   <Label htmlFor="rpt-month" step={4} className="text-xs">Month</Label>
                   <Input
                     id="rpt-month"
@@ -316,26 +316,27 @@ export function ReportsManager({
                 </div>
               )}
 
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <Label htmlFor="rpt-q" className="text-xs">Search</Label>
-                  <div className="relative">
-                    <Search
-                      className="pointer-events-none absolute left-2.5 top-3 h-3.5 w-3.5 text-slate-400"
-                      aria-hidden="true"
-                    />
-                    <Input
-                      id="rpt-q"
-                      type="search"
-                      placeholder="Keyword..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="pl-8"
-                    />
-                  </div>
+              <div className="min-w-0">
+                <Label htmlFor="rpt-q" className="text-xs">Search</Label>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-3 h-3.5 w-3.5 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="rpt-q"
+                    type="search"
+                    placeholder="Keyword..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-8"
+                  />
                 </div>
-                <Button type="submit" disabled={loading} className="self-end">
-                  {loading ? "..." : "Run"}
+              </div>
+
+              <div className="col-span-full flex flex-wrap items-center justify-end gap-2 pt-1">
+                <Button type="submit" disabled={loading} className="w-full sm:w-auto">
+                  {loading ? "Running..." : "Apply Filters"}
                 </Button>
               </div>
             </form>

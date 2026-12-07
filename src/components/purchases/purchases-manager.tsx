@@ -268,9 +268,9 @@ export function PurchasesManager({
                 e.preventDefault();
                 void fetchPurchases();
               }}
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end"
             >
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="pur-q" className="text-xs">Search</Label>
                 <div className="relative">
                   <Search
@@ -287,7 +287,7 @@ export function PurchasesManager({
                   />
                 </div>
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="pur-type" className="text-xs">Purchase Type</Label>
                 <Select
                   id="pur-type"
@@ -301,7 +301,7 @@ export function PurchasesManager({
                   <option value="asset">Asset Purchases</option>
                 </Select>
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="pur-from" className="text-xs">From Date</Label>
                 <Input
                   id="pur-from"
@@ -310,7 +310,7 @@ export function PurchasesManager({
                   onChange={(e) => setStartDate(e.target.value)}
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="pur-to" className="text-xs">To Date</Label>
                 <Input
                   id="pur-to"
@@ -319,7 +319,11 @@ export function PurchasesManager({
                   onChange={(e) => setEndDate(e.target.value)}
                 />
               </div>
-              <Button type="submit">Apply Filters</Button>
+              <div className="col-span-full flex flex-wrap justify-end gap-2 pt-1">
+                <Button type="submit" className="w-full sm:w-auto">
+                  Apply Filters
+                </Button>
+              </div>
             </form>
           </search>
         </CardContent>

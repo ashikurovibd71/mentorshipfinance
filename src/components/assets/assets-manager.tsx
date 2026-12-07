@@ -226,7 +226,7 @@ export function AssetsManager({
               }}
               className="grid grid-cols-1 gap-3 sm:grid-cols-3 items-end"
             >
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="ast-q" className="text-xs">Search</Label>
                 <div className="relative">
                   <Search
@@ -243,7 +243,7 @@ export function AssetsManager({
                   />
                 </div>
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="ast-status" className="text-xs">Status</Label>
                 <Select
                   id="ast-status"
@@ -256,7 +256,11 @@ export function AssetsManager({
                   <option value="disposed">Disposed</option>
                 </Select>
               </div>
-              <Button type="submit">Apply Filters</Button>
+              <div className="flex justify-end sm:justify-start min-w-0">
+                <Button type="submit" className="w-full sm:w-auto">
+                  Apply Filters
+                </Button>
+              </div>
             </form>
           </search>
         </CardContent>

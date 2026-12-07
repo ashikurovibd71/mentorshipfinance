@@ -253,25 +253,25 @@ export function AccountDetailClient({
               Full ledger activity with running balance
             </CardDescription>
           </div>
-          <div className="no-print flex flex-wrap items-end gap-2">
-            <div>
+          <div className="no-print flex flex-wrap items-end gap-2 w-full sm:w-auto">
+            <div className="min-w-0 flex-1 sm:flex-none">
               <Label htmlFor="ad-from" className="text-xs">From</Label>
               <Input
                 id="ad-from"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="h-9 w-36 text-xs"
+                className="h-9 w-full sm:w-36 text-xs"
               />
             </div>
-            <div>
+            <div className="min-w-0 flex-1 sm:flex-none">
               <Label htmlFor="ad-to" className="text-xs">To</Label>
               <Input
                 id="ad-to"
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="h-9 w-36 text-xs"
+                className="h-9 w-full sm:w-36 text-xs"
               />
             </div>
             <Button type="button" size="sm" onClick={() => void reloadStatement()}>

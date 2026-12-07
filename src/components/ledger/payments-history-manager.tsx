@@ -604,9 +604,9 @@ export function PaymentsHistoryManager({
               e.preventDefault();
               void fetchTransactions();
             }}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7 items-end"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-end"
           >
-            <div className="lg:col-span-2">
+            <div className="sm:col-span-2 lg:col-span-2 xl:col-span-2 min-w-0">
               <Label htmlFor="pay-search" step={1}>Search</Label>
               <div className="relative">
                 <Search
@@ -623,7 +623,7 @@ export function PaymentsHistoryManager({
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <Label htmlFor="pay-account" step={2}>Account</Label>
               <Select
                 id="pay-account"
@@ -639,7 +639,7 @@ export function PaymentsHistoryManager({
               </Select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <Label htmlFor="pay-method" step={3}>Method</Label>
               <Select
                 id="pay-method"
@@ -655,7 +655,7 @@ export function PaymentsHistoryManager({
               </Select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <Label htmlFor="pay-month" step={4}>Month</Label>
               <Input
                 id="pay-month"
@@ -665,7 +665,7 @@ export function PaymentsHistoryManager({
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <Label htmlFor="pay-from" step={5}>From Date</Label>
               <Input
                 id="pay-from"
@@ -675,19 +675,17 @@ export function PaymentsHistoryManager({
               />
             </div>
 
-            <div className="flex gap-2">
-              <div className="flex-1 min-w-0">
-                <Label htmlFor="pay-to" step={6}>To Date</Label>
-                <Input
-                  id="pay-to"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </div>
+            <div className="min-w-0">
+              <Label htmlFor="pay-to" step={6}>To Date</Label>
+              <Input
+                id="pay-to"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-7 flex flex-wrap justify-end gap-2 pt-1">
+            <div className="col-span-full flex flex-wrap justify-end gap-2 pt-1">
               <Button
                 type="button"
                 variant="ghost"

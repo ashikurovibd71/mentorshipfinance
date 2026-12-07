@@ -383,7 +383,7 @@ export function LedgerManager({
               }}
               className="grid grid-cols-1 gap-3 sm:grid-cols-3 items-end"
             >
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="led-search" className="text-xs">Search</Label>
                 <div className="relative">
                   <Search
@@ -400,7 +400,7 @@ export function LedgerManager({
                   />
                 </div>
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="led-role" className="text-xs">Role Type</Label>
                 <Select
                   id="led-role"
@@ -414,7 +414,11 @@ export function LedgerManager({
                   <option value="staff">Employees / Staff</option>
                 </Select>
               </div>
-              <Button type="submit">Apply Filters</Button>
+              <div className="flex justify-end sm:justify-start min-w-0">
+                <Button type="submit" className="w-full sm:w-auto">
+                  Apply Filters
+                </Button>
+              </div>
             </form>
           </search>
         </CardContent>

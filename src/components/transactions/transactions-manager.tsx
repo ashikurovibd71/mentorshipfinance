@@ -203,9 +203,9 @@ export function TransactionsManager({
                 e.preventDefault();
                 void fetchFiltered();
               }}
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 items-end"
             >
-              <div className="lg:col-span-2">
+              <div className="sm:col-span-2 lg:col-span-2 xl:col-span-2 min-w-0">
                 <Label htmlFor="filter-q" className="text-xs">
                   Search
                 </Label>
@@ -225,7 +225,7 @@ export function TransactionsManager({
                 </div>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="filter-cat" className="text-xs">
                   Category
                 </Label>
@@ -243,7 +243,7 @@ export function TransactionsManager({
                 </Select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="filter-method" className="text-xs">
                   Method
                 </Label>
@@ -261,7 +261,7 @@ export function TransactionsManager({
                 </Select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="filter-from" className="text-xs">
                   From Date
                 </Label>
@@ -273,20 +273,21 @@ export function TransactionsManager({
                 />
               </div>
 
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <Label htmlFor="filter-to" className="text-xs">
-                    To Date
-                  </Label>
-                  <Input
-                    id="filter-to"
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                  />
-                </div>
-                <Button type="submit" disabled={loading} className="self-end">
-                  Filter
+              <div className="min-w-0">
+                <Label htmlFor="filter-to" className="text-xs">
+                  To Date
+                </Label>
+                <Input
+                  id="filter-to"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+
+              <div className="col-span-full flex flex-wrap items-center justify-end gap-2 pt-1">
+                <Button type="submit" disabled={loading} className="w-full sm:w-auto">
+                  {loading ? "Filtering..." : "Apply Filters"}
                 </Button>
               </div>
             </form>
