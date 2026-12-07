@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  assetAuditSchema,
+  assetSchema,
   employeePaymentSchema,
   purchaseSchema,
   transactionSchema,
@@ -70,5 +72,41 @@ describe("Validation schemas", () => {
       accountId: acc1,
     });
     expect(valid.success).toBe(true);
+  });
+
+  it("validates asset custody and audit actions", () => {
+    const missingHolder = assetAuditSchema.safeParse({
+      action: "assign",
+      auditDate: "2026-12-08",
+      condition: "good",
+    });
+    expect(missingHolder.success).toBe(false);
+
+    const assignedToEmployee = assetAuditSchema.safeParse({
+      action: "assign",
+      employeeId: emp1,
+      auditDate: "2026-12-08",
+      condition: "good",
+      notes: "MacBook Pro handed over with charger",
+    });
+    expect(assignedToEmployee.success).toBe(true);
+
+    const verified = assetAuditSchema.safeParse({
+      action: "verify",
+      auditDate: "2026-12-08",
+      condition: "fair",
+    });
+    expect(verified.success).toBe(true);
+
+    const assetWithHolder = assetSchema.safeParse({
+      name: "iPhone 15 Pro",
+      category: "Mobile Device",
+      purchaseDate: "2026-12-01",
+      purchaseValue: "145000.00",
+      currentValue: "145000.00",
+      quantity: 1,
+      assignedToEmployeeId: emp1,
+    });
+    expect(assetWithHolder.success).toBe(true);
   });
 });

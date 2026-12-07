@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type {
   Asset,
+  AssetAudit,
   Attachment,
   AuditLog,
   CompanySetting,
@@ -39,6 +40,7 @@ export interface DatabaseBackupSnapshot {
     employeePayments: EmployeePayment[];
     purchases: Purchase[];
     assets: Asset[];
+    assetAudits: AssetAudit[];
     attachments: Array<Omit<Attachment, "contentBase64">>;
     auditLogs: AuditLog[];
   };
@@ -76,6 +78,7 @@ export async function buildDatabaseBackupSnapshot(
     employeePayments,
     purchases,
     assets,
+    assetAudits,
     attachments,
     auditLogs,
   ] = await Promise.all([
@@ -100,6 +103,9 @@ export async function buildDatabaseBackupSnapshot(
     ds
       .getRepository<Asset>(TABLES.Asset)
       .find({ order: { purchaseDate: "DESC", createdAt: "DESC" } }),
+    ds
+      .getRepository<AssetAudit>(TABLES.AssetAudit)
+      .find({ order: { auditDate: "DESC", createdAt: "DESC" } }),
     ds
       .getRepository<Attachment>(TABLES.Attachment)
       .createQueryBuilder("a")
@@ -149,6 +155,7 @@ export async function buildDatabaseBackupSnapshot(
     employeePayments: employeePayments.length,
     purchases: purchases.length,
     assets: assets.length,
+    assetAudits: assetAudits.length,
     attachments: attachments.length,
     auditLogs: auditLogs.length,
   };
@@ -173,6 +180,7 @@ export async function buildDatabaseBackupSnapshot(
       employeePayments,
       purchases,
       assets,
+      assetAudits,
       attachments,
       auditLogs,
     },

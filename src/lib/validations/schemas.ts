@@ -180,7 +180,44 @@ export const assetSchema = z.object({
   status: z.enum(["active", "maintenance", "disposed"]).default("active"),
   serialNumber: z.string().trim().max(120).optional().nullable(),
   description: z.string().trim().max(2000).optional().nullable(),
+  assignedToEmployeeId: z
+    .string()
+    .uuid("Select a valid team member")
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
+  assignedToName: z.string().trim().max(150).optional().or(z.literal("")).nullable(),
+  assignedAt: dateStringSchema.optional().or(z.literal("")).nullable(),
 });
+
+export const assetAuditSchema = z
+  .object({
+    action: z.enum(["assign", "return", "verify"]),
+    employeeId: z
+      .string()
+      .uuid("Select a valid team member")
+      .optional()
+      .or(z.literal(""))
+      .nullable(),
+    holderName: z.string().trim().max(150).optional().or(z.literal("")).nullable(),
+    auditDate: dateStringSchema,
+    condition: z.enum(["new", "good", "fair", "damaged"]).default("good"),
+    location: z.string().trim().max(150).optional().or(z.literal("")).nullable(),
+    notes: z.string().trim().max(2000).optional().or(z.literal("")).nullable(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.action === "assign") {
+      const hasEmp = Boolean(data.employeeId?.trim());
+      const hasName = Boolean(data.holderName?.trim());
+      if (!hasEmp && !hasName) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["holderName"],
+          message: "Select an employee or enter the person's name",
+        });
+      }
+    }
+  });
 
 export const categorySchema = z.object({
   code: z.string().trim().max(30).optional().nullable(),

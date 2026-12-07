@@ -10,6 +10,8 @@ export async function GET(request: Request) {
     const data = await listAssets({
       status: searchParams.get("status") || undefined,
       category: searchParams.get("category") || undefined,
+      assignment: searchParams.get("assignment") || undefined,
+      employeeId: searchParams.get("employeeId") || undefined,
       search: searchParams.get("search") || undefined,
     });
     return NextResponse.json(data);

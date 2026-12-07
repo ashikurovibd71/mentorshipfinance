@@ -17,6 +17,8 @@ export { Purchase } from "./Purchase";
 export type { PurchaseType } from "./Purchase";
 export { Asset } from "./Asset";
 export type { AssetCondition, AssetStatus } from "./Asset";
+export { AssetAudit } from "./AssetAudit";
+export type { AssetAuditEventType } from "./AssetAudit";
 export { Attachment } from "./Attachment";
 export type {
   AttachmentEntityType,

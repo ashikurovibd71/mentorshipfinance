@@ -10,6 +10,7 @@ import {
   Index,
 } from "typeorm";
 import { Purchase } from "./Purchase";
+import { Employee } from "./Employee";
 
 export type AssetCondition = "new" | "good" | "fair" | "damaged";
 export type AssetStatus = "active" | "maintenance" | "disposed";
@@ -64,6 +65,23 @@ export class Asset {
   @ManyToOne(() => Purchase, { onDelete: "CASCADE", nullable: true })
   @JoinColumn({ name: "purchase_id" })
   purchase: Purchase | null;
+
+  @Index("idx_assets_assigned_employee")
+  @Column({ name: "assigned_to_employee_id", type: "uuid", nullable: true })
+  assignedToEmployeeId: string | null;
+
+  @ManyToOne(() => Employee, { onDelete: "SET NULL", nullable: true })
+  @JoinColumn({ name: "assigned_to_employee_id" })
+  assignedToEmployee: Employee | null;
+
+  @Column({ name: "assigned_to_name", type: "varchar", length: 150, nullable: true })
+  assignedToName: string | null;
+
+  @Column({ name: "assigned_at", type: "date", nullable: true })
+  assignedAt: string | null;
+
+  @Column({ name: "last_audited_at", type: "date", nullable: true })
+  lastAuditedAt: string | null;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

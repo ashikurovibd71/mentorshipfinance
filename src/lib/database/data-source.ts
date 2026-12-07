@@ -9,6 +9,7 @@ import {
   EmployeePayment,
   Purchase,
   Asset,
+  AssetAudit,
   Attachment,
   AuditLog,
   CompanySetting,
@@ -20,6 +21,7 @@ import { EnableCascadeDeletes1733530000000 } from "./migrations/1733530000000-En
 import { AddCategoryCodesAndLineItems1733540000000 } from "./migrations/1733540000000-AddCategoryCodesAndLineItems";
 import { AddPerformanceIndexes1733550000000 } from "./migrations/1733550000000-AddPerformanceIndexes";
 import { AddBackupSettings1733560000000 } from "./migrations/1733560000000-AddBackupSettings";
+import { AddAssetAssignmentsAndAudits1733570000000 } from "./migrations/1733570000000-AddAssetAssignmentsAndAudits";
 
 const ENTITY_NAME_MAP: ReadonlyArray<[abstract new (...args: never[]) => unknown, string]> = [
   [User, "User"],
@@ -30,6 +32,7 @@ const ENTITY_NAME_MAP: ReadonlyArray<[abstract new (...args: never[]) => unknown
   [EmployeePayment, "EmployeePayment"],
   [Purchase, "Purchase"],
   [Asset, "Asset"],
+  [AssetAudit, "AssetAudit"],
   [Attachment, "Attachment"],
   [AuditLog, "AuditLog"],
   [CompanySetting, "CompanySetting"],
@@ -78,6 +81,7 @@ function createDataSource(): DataSource {
       AddCategoryCodesAndLineItems1733540000000,
       AddPerformanceIndexes1733550000000,
       AddBackupSettings1733560000000,
+      AddAssetAssignmentsAndAudits1733570000000,
     ],
     extra: {
       max: 10,
@@ -89,7 +93,7 @@ function createDataSource(): DataSource {
   });
 }
 
-const SCHEMA_VERSION = "2026-12-07-backup-v8";
+const SCHEMA_VERSION = "2026-12-08-asset-audit-v9";
 
 const globalForDb = globalThis as unknown as {
   __mentorshipDataSource?: DataSource;

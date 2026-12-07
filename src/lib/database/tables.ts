@@ -7,6 +7,7 @@ export const TABLES = {
   EmployeePayment: "employee_payments",
   Purchase: "purchases",
   Asset: "assets",
+  AssetAudit: "asset_audits",
   Attachment: "attachments",
   AuditLog: "audit_logs",
   CompanySetting: "company_settings",
