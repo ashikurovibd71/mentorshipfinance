@@ -527,11 +527,11 @@ export function EmployeeLedgerDetailClient({
         <form onSubmit={handleSaveEmployee} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <Label htmlFor="ed-emp-name" required>Full Name</Label>
+              <Label htmlFor="ed-emp-name" step={1} required>Full Name</Label>
               <Input id="ed-emp-name" required value={empName} onChange={(e) => setEmpName(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="ed-emp-role" required>Type</Label>
+              <Label htmlFor="ed-emp-role" step={2} required>Type</Label>
               <Select
                 id="ed-emp-role"
                 value={empRoleType}
@@ -542,23 +542,23 @@ export function EmployeeLedgerDetailClient({
               </Select>
             </div>
             <div>
-              <Label htmlFor="ed-emp-desig" required>Designation</Label>
+              <Label htmlFor="ed-emp-desig" step={3} required>Designation</Label>
               <Input id="ed-emp-desig" required value={empDesignation} onChange={(e) => setEmpDesignation(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="ed-emp-phone">Phone</Label>
+              <Label htmlFor="ed-emp-phone" step={4}>Phone</Label>
               <Input id="ed-emp-phone" value={empPhone} onChange={(e) => setEmpPhone(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="ed-emp-email">Email</Label>
+              <Label htmlFor="ed-emp-email" step={5}>Email</Label>
               <Input id="ed-emp-email" type="email" value={empEmail} onChange={(e) => setEmpEmail(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="ed-emp-sal">Monthly Salary / Fee</Label>
+              <Label htmlFor="ed-emp-sal" step={6}>Monthly Salary / Fee</Label>
               <Input id="ed-emp-sal" inputMode="decimal" value={empSalary} onChange={(e) => setEmpSalary(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="ed-emp-stat">Status</Label>
+              <Label htmlFor="ed-emp-stat" step={7}>Status</Label>
               <Select id="ed-emp-stat" value={empStatus} onChange={(e) => setEmpStatus(e.target.value as "active" | "inactive")}>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
@@ -582,19 +582,19 @@ export function EmployeeLedgerDetailClient({
         <form onSubmit={handleSavePayment} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="dp-month" required>Payment Month</Label>
+              <Label htmlFor="dp-month" step={1} required>Payment Month</Label>
               <Input id="dp-month" required type="month" value={payMonth} onChange={(e) => setPayMonth(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="dp-date" required>Payment Date</Label>
+              <Label htmlFor="dp-date" step={2} required>Payment Date</Label>
               <Input id="dp-date" required type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="dp-amt" required>Amount</Label>
+              <Label htmlFor="dp-amt" step={3} required>Amount</Label>
               <Input id="dp-amt" required inputMode="decimal" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="dp-method" required>Method</Label>
+              <Label htmlFor="dp-method" step={4} required>Method</Label>
               <Select id="dp-method" value={payMethod} onChange={(e) => setPayMethod(e.target.value)}>
                 {PAYMENT_METHOD_OPTIONS.map((m) => (
                   <option key={m.value} value={m.value}>{m.label}</option>
@@ -603,7 +603,7 @@ export function EmployeeLedgerDetailClient({
             </div>
           </div>
           <div>
-            <Label htmlFor="dp-acc" required>Source Account</Label>
+            <Label htmlFor="dp-acc" step={5} required>Source Account</Label>
             <Select id="dp-acc" required value={payAccountId} onChange={(e) => setPayAccountId(e.target.value)}>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
@@ -611,11 +611,11 @@ export function EmployeeLedgerDetailClient({
             </Select>
           </div>
           <div>
-            <Label htmlFor="dp-purpose" required>Purpose</Label>
+            <Label htmlFor="dp-purpose" step={6} required>Purpose</Label>
             <Input id="dp-purpose" required value={payPurpose} onChange={(e) => setPayPurpose(e.target.value)} />
           </div>
           <div>
-            <Label htmlFor="dp-desc">Description</Label>
+            <Label htmlFor="dp-desc" step={7}>Description</Label>
             <Textarea id="dp-desc" value={payDesc} onChange={(e) => setPayDesc(e.target.value)} />
           </div>
           {!editingPayment ? (

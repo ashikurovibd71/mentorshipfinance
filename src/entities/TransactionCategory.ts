@@ -15,6 +15,10 @@ export class TransactionCategory {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
+  @Index("idx_category_code")
+  @Column({ type: "varchar", length: 30, nullable: true })
+  code: string | null;
+
   @Column({ type: "varchar", length: 100 })
   name: string;
 

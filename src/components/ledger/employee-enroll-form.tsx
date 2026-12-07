@@ -146,7 +146,7 @@ export function EmployeeEnrollForm({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <Label htmlFor="enr-name" required>Full Name</Label>
+              <Label htmlFor="enr-name" step={1} required>Full Name</Label>
               <Input
                 id="enr-name"
                 required
@@ -157,7 +157,7 @@ export function EmployeeEnrollForm({
             </div>
 
             <div>
-              <Label htmlFor="enr-role" required>Role Type</Label>
+              <Label htmlFor="enr-role" step={2} required>Role Type</Label>
               <Select
                 id="enr-role"
                 value={roleType}
@@ -172,7 +172,7 @@ export function EmployeeEnrollForm({
             </div>
 
             <div>
-              <Label htmlFor="enr-desig" required>Designation</Label>
+              <Label htmlFor="enr-desig" step={3} required>Designation</Label>
               <Input
                 id="enr-desig"
                 required
@@ -183,7 +183,7 @@ export function EmployeeEnrollForm({
             </div>
 
             <div>
-              <Label htmlFor="enr-phone" required>Phone Number</Label>
+              <Label htmlFor="enr-phone" step={4} required>Phone Number</Label>
               <Input
                 id="enr-phone"
                 required
@@ -195,7 +195,7 @@ export function EmployeeEnrollForm({
             </div>
 
             <div>
-              <Label htmlFor="enr-email">Email Address</Label>
+              <Label htmlFor="enr-email" step={5}>Email Address</Label>
               <Input
                 id="enr-email"
                 type="email"
@@ -206,7 +206,7 @@ export function EmployeeEnrollForm({
             </div>
 
             <div>
-              <Label htmlFor="enr-dept">Department / Subject</Label>
+              <Label htmlFor="enr-dept" step={6}>Department / Subject</Label>
               <Input
                 id="enr-dept"
                 placeholder="e.g., Physics / Operations"
@@ -216,7 +216,7 @@ export function EmployeeEnrollForm({
             </div>
 
             <div>
-              <Label htmlFor="enr-join">Joining Date</Label>
+              <Label htmlFor="enr-join" step={7}>Joining Date</Label>
               <Input
                 id="enr-join"
                 type="date"
@@ -226,7 +226,7 @@ export function EmployeeEnrollForm({
             </div>
 
             <div className="sm:col-span-2">
-              <Label htmlFor="enr-addr">Address</Label>
+              <Label htmlFor="enr-addr" step={8}>Address</Label>
               <Textarea
                 id="enr-addr"
                 placeholder="Present address"
@@ -236,7 +236,7 @@ export function EmployeeEnrollForm({
             </div>
 
             <div className="sm:col-span-2">
-              <Label htmlFor="enr-notes">
+              <Label htmlFor="enr-notes" step={9}>
                 Payment Details / Bank or Mobile Banking Info (Optional)
               </Label>
               <Textarea

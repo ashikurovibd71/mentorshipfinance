@@ -39,6 +39,7 @@ import {
   type PrintableDocument,
 } from "@/components/transactions/voucher-preview-modal";
 import type { EmployeeRow } from "./ledger-manager";
+import type { TransactionLineItem } from "@/entities/Transaction";
 
 export interface PaymentTransactionRow {
   id: string;
@@ -56,9 +57,10 @@ export interface PaymentTransactionRow {
   employeeId: string | null;
   purchaseId: string | null;
   notes: string | null;
+  lineItems?: TransactionLineItem[] | null;
   account?: { id: string; name: string } | null;
   targetAccount?: { id: string; name: string } | null;
-  category?: { id: string; name: string; color?: string } | null;
+  category?: { id: string; code?: string | null; name: string; color?: string } | null;
   employee?: {
     id: string;
     name: string;
@@ -410,7 +412,9 @@ export function PaymentsHistoryManager({
           : row.purchaseId
             ? "Purchase"
             : undefined),
+      categoryCode: row.category?.code,
       partyName: row.employee?.name || row.partyName,
+      lineItems: row.lineItems,
     };
   }
 
@@ -603,7 +607,7 @@ export function PaymentsHistoryManager({
             className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7 items-end"
           >
             <div className="lg:col-span-2">
-              <Label htmlFor="pay-search">Search</Label>
+              <Label htmlFor="pay-search" step={1}>Search</Label>
               <div className="relative">
                 <Search
                   className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
@@ -620,7 +624,7 @@ export function PaymentsHistoryManager({
             </div>
 
             <div>
-              <Label htmlFor="pay-account">Account</Label>
+              <Label htmlFor="pay-account" step={2}>Account</Label>
               <Select
                 id="pay-account"
                 value={accountId}
@@ -636,7 +640,7 @@ export function PaymentsHistoryManager({
             </div>
 
             <div>
-              <Label htmlFor="pay-method">Method</Label>
+              <Label htmlFor="pay-method" step={3}>Method</Label>
               <Select
                 id="pay-method"
                 value={paymentMethod}
@@ -652,7 +656,7 @@ export function PaymentsHistoryManager({
             </div>
 
             <div>
-              <Label htmlFor="pay-month">Month</Label>
+              <Label htmlFor="pay-month" step={4}>Month</Label>
               <Input
                 id="pay-month"
                 type="month"
@@ -662,7 +666,7 @@ export function PaymentsHistoryManager({
             </div>
 
             <div>
-              <Label htmlFor="pay-from">From Date</Label>
+              <Label htmlFor="pay-from" step={5}>From Date</Label>
               <Input
                 id="pay-from"
                 type="date"
@@ -673,7 +677,7 @@ export function PaymentsHistoryManager({
 
             <div className="flex gap-2">
               <div className="flex-1 min-w-0">
-                <Label htmlFor="pay-to">To Date</Label>
+                <Label htmlFor="pay-to" step={6}>To Date</Label>
                 <Input
                   id="pay-to"
                   type="date"
@@ -872,7 +876,9 @@ export function PaymentsHistoryManager({
                                         : row.purchaseId
                                           ? "Purchase"
                                           : undefined),
+                                    categoryCode: row.category?.code,
                                     partyName: row.employee?.name || row.partyName,
+                                    lineItems: row.lineItems,
                                     currencySymbol,
                                   })
                                 }
@@ -952,7 +958,7 @@ export function PaymentsHistoryManager({
       >
         <form onSubmit={handleRecordStaffPayment} className="space-y-4">
           <div>
-            <Label htmlFor="hist-emp-select" required>
+            <Label htmlFor="hist-emp-select" step={1} required>
               Teacher / Employee
             </Label>
             <Select
@@ -969,7 +975,7 @@ export function PaymentsHistoryManager({
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="hist-pay-month" required>
+              <Label htmlFor="hist-pay-month" step={2} required>
                 Salary / Honorarium Month
               </Label>
               <Input
@@ -981,7 +987,7 @@ export function PaymentsHistoryManager({
               />
             </div>
             <div>
-              <Label htmlFor="hist-pay-date" required>
+              <Label htmlFor="hist-pay-date" step={3} required>
                 Payment Date
               </Label>
               <Input
@@ -993,7 +999,7 @@ export function PaymentsHistoryManager({
               />
             </div>
             <div>
-              <Label htmlFor="hist-pay-amount" required>
+              <Label htmlFor="hist-pay-amount" step={4} required>
                 Amount
               </Label>
               <Input
@@ -1008,7 +1014,7 @@ export function PaymentsHistoryManager({
               />
             </div>
             <div>
-              <Label htmlFor="hist-pay-method" required>
+              <Label htmlFor="hist-pay-method" step={5} required>
                 Payment Method
               </Label>
               <Select
@@ -1024,7 +1030,7 @@ export function PaymentsHistoryManager({
               </Select>
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="hist-pay-account" required>
+              <Label htmlFor="hist-pay-account" step={6} required>
                 Paid From Account
               </Label>
               <Select
@@ -1040,7 +1046,7 @@ export function PaymentsHistoryManager({
               </Select>
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="hist-pay-purpose" required>
+              <Label htmlFor="hist-pay-purpose" step={7} required>
                 Purpose
               </Label>
               <Input
@@ -1051,7 +1057,7 @@ export function PaymentsHistoryManager({
               />
             </div>
             <div className="sm:col-span-2">
-              <Label htmlFor="hist-pay-notes">Notes (Optional)</Label>
+              <Label htmlFor="hist-pay-notes" step={8}>Notes (Optional)</Label>
               <Textarea
                 id="hist-pay-notes"
                 rows={2}

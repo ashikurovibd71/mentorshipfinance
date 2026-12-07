@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addMoney,
+  amountToWords,
   compareMoney,
   formatCurrency,
   fromCents,
@@ -39,5 +40,12 @@ describe("Decimal-safe money arithmetic", () => {
   it("formats Taka and negative balances cleanly", () => {
     expect(formatCurrency("15000.00", "৳")).toBe("৳15,000.00");
     expect(formatCurrency("-1250.50", "৳")).toBe("-৳1,250.50");
+  });
+
+  it("converts monetary amounts to English invoice words", () => {
+    expect(amountToWords("4000.00")).toBe("Four Thousand Taka Only.");
+    expect(amountToWords("1250.50")).toBe(
+      "One Thousand Two Hundred Fifty Taka and Fifty Paisa Only."
+    );
   });
 });

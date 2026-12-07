@@ -51,20 +51,34 @@ Textarea.displayName = "Textarea";
 export function Label({
   className,
   required,
+  step,
   children,
   ...props
-}: React.LabelHTMLAttributes<HTMLLabelElement> & { required?: boolean }) {
+}: React.LabelHTMLAttributes<HTMLLabelElement> & {
+  required?: boolean;
+  step?: number;
+}) {
   return (
     <label
-      className={cn("block text-sm font-medium text-slate-700 mb-1", className)}
+      className={cn(
+        "flex items-center gap-1.5 text-sm font-medium text-slate-700 mb-1",
+        className
+      )}
       {...props}
     >
-      {children}
-      {required ? (
-        <span aria-hidden="true" className="text-rose-600 ml-0.5">
-          *
+      {typeof step === "number" ? (
+        <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand-700 px-1 font-mono text-[10px] font-bold text-white">
+          {step}
         </span>
       ) : null}
+      <span>
+        {children}
+        {required ? (
+          <span aria-hidden="true" className="text-rose-600 ml-0.5">
+            *
+          </span>
+        ) : null}
+      </span>
     </label>
   );
 }

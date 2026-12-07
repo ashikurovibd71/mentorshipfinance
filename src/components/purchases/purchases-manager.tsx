@@ -511,7 +511,7 @@ export function PurchasesManager({
         <form onSubmit={handleSavePurchase} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <Label htmlFor="p-item" required>Product / Item Name</Label>
+              <Label htmlFor="p-item" step={1} required>Product / Item Name</Label>
               <Input
                 id="p-item"
                 required
@@ -522,7 +522,7 @@ export function PurchasesManager({
             </div>
 
             <div>
-              <Label htmlFor="p-type" required>Purchase Type</Label>
+              <Label htmlFor="p-type" step={2} required>Purchase Type</Label>
               <Select
                 id="p-type"
                 value={purchaseType}
@@ -536,7 +536,7 @@ export function PurchasesManager({
             </div>
 
             <div>
-              <Label htmlFor="p-cat">Purchase Category</Label>
+              <Label htmlFor="p-cat" step={3}>Purchase Category</Label>
               <Select
                 id="p-cat"
                 value={categoryId}
@@ -552,7 +552,7 @@ export function PurchasesManager({
             </div>
 
             <div>
-              <Label htmlFor="p-qty" required>Quantity</Label>
+              <Label htmlFor="p-qty" step={4} required>Quantity</Label>
               <Input
                 id="p-qty"
                 required
@@ -563,7 +563,7 @@ export function PurchasesManager({
             </div>
 
             <div>
-              <Label htmlFor="p-price" required>Unit Price</Label>
+              <Label htmlFor="p-price" step={5} required>Unit Price</Label>
               <Input
                 id="p-price"
                 required
@@ -582,7 +582,7 @@ export function PurchasesManager({
             </div>
 
             <div>
-              <Label htmlFor="p-date" required>Purchase Date</Label>
+              <Label htmlFor="p-date" step={6} required>Purchase Date</Label>
               <Input
                 id="p-date"
                 required
@@ -593,7 +593,7 @@ export function PurchasesManager({
             </div>
 
             <div>
-              <Label htmlFor="p-vendor" required>Vendor / Shop Name</Label>
+              <Label htmlFor="p-vendor" step={7} required>Vendor / Shop Name</Label>
               <Input
                 id="p-vendor"
                 required
@@ -604,7 +604,7 @@ export function PurchasesManager({
             </div>
 
             <div>
-              <Label htmlFor="p-method" required>Payment Method</Label>
+              <Label htmlFor="p-method" step={8} required>Payment Method</Label>
               <Select
                 id="p-method"
                 value={paymentMethod}
@@ -619,7 +619,7 @@ export function PurchasesManager({
             </div>
 
             <div>
-              <Label htmlFor="p-acc" required>Paid From (Bank / Cash)</Label>
+              <Label htmlFor="p-acc" step={9} required>Paid From (Bank / Cash)</Label>
               <Select
                 id="p-acc"
                 required
@@ -637,7 +637,7 @@ export function PurchasesManager({
             {purchaseType === "asset" ? (
               <>
                 <div>
-                  <Label htmlFor="p-loc">Asset Location</Label>
+                  <Label htmlFor="p-loc" step={10}>Asset Location</Label>
                   <Input
                     id="p-loc"
                     value={assetLocation}
@@ -645,7 +645,7 @@ export function PurchasesManager({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="p-serial">Serial Number (Optional)</Label>
+                  <Label htmlFor="p-serial" step={11}>Serial Number (Optional)</Label>
                   <Input
                     id="p-serial"
                     value={assetSerial}
@@ -656,7 +656,7 @@ export function PurchasesManager({
             ) : null}
 
             <div className="sm:col-span-2">
-              <Label htmlFor="p-file">Invoice Attachment (Optional)</Label>
+              <Label htmlFor="p-file" step={purchaseType === "asset" ? 12 : 10}>Invoice Attachment (Optional)</Label>
               <label
                 htmlFor="p-file"
                 className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-xs text-slate-600 hover:bg-slate-100"
@@ -676,7 +676,7 @@ export function PurchasesManager({
             </div>
 
             <div className="sm:col-span-2">
-              <Label htmlFor="p-desc">Description</Label>
+              <Label htmlFor="p-desc" step={purchaseType === "asset" ? 13 : 11}>Description</Label>
               <Textarea
                 id="p-desc"
                 value={description}

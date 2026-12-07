@@ -40,19 +40,48 @@ export const loginSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
-export const transactionSchema = z.object({
-  type: z.enum(["income", "expense"]),
-  title: z.string().trim().min(2, "Title is required").max(200),
-  description: z.string().trim().max(2000).optional().nullable(),
+export const transactionLineItemSchema = z.object({
+  categoryId: z.string().uuid("Select a valid category").optional().or(z.literal("")).nullable(),
+  categoryCode: z.string().trim().max(30).optional().nullable(),
+  particulars: z.string().trim().min(1, "Particulars is required").max(200),
   amount: moneyStringSchema,
-  transactionDate: dateStringSchema,
-  paymentMethod: paymentMethodSchema,
-  accountId: z.string().uuid("Select a valid account"),
-  categoryId: z.string().uuid("Select a valid category").optional().nullable(),
-  partyName: z.string().trim().max(160).optional().nullable(),
-  referenceNumber: z.string().trim().max(60).optional().nullable(),
-  notes: z.string().trim().max(2000).optional().nullable(),
 });
+
+export const transactionSchema = z
+  .object({
+    type: z.enum(["income", "expense"]),
+    title: z.string().trim().max(200).optional().default(""),
+    description: z.string().trim().max(2000).optional().nullable(),
+    amount: z.string().trim().optional().default("0.00"),
+    transactionDate: dateStringSchema,
+    paymentMethod: paymentMethodSchema,
+    accountId: z.string().uuid("Select a valid account"),
+    categoryId: z.string().uuid("Select a valid category").optional().nullable(),
+    partyName: z.string().trim().max(160).optional().nullable(),
+    referenceNumber: z.string().trim().max(60).optional().nullable(),
+    notes: z.string().trim().max(2000).optional().nullable(),
+    lineItems: z.array(transactionLineItemSchema).min(1).optional().nullable(),
+  })
+  .superRefine((data, ctx) => {
+    const hasLines = Array.isArray(data.lineItems) && data.lineItems.length > 0;
+    if (!hasLines) {
+      if (!data.title || data.title.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["title"],
+          message: "Title is required",
+        });
+      }
+      const amtCheck = moneyStringSchema.safeParse(data.amount);
+      if (!amtCheck.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["amount"],
+          message: amtCheck.error.issues[0]?.message || "Valid positive amount required",
+        });
+      }
+    }
+  });
 
 export const accountSchema = z.object({
   name: z.string().trim().min(2, "Account name is required").max(120),
@@ -154,6 +183,7 @@ export const assetSchema = z.object({
 });
 
 export const categorySchema = z.object({
+  code: z.string().trim().max(30).optional().nullable(),
   name: z.string().trim().min(2, "Category name is required").max(100),
   type: z.enum(["income", "expense", "purchase"]),
   description: z.string().trim().max(255).optional().nullable(),

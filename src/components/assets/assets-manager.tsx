@@ -391,7 +391,7 @@ export function AssetsManager({
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <Label htmlFor="a-name" required>Asset Name</Label>
+              <Label htmlFor="a-name" step={1} required>Asset Name</Label>
               <Input
                 id="a-name"
                 required
@@ -402,7 +402,7 @@ export function AssetsManager({
             </div>
 
             <div>
-              <Label htmlFor="a-cat" required>Category</Label>
+              <Label htmlFor="a-cat" step={2} required>Category</Label>
               <Input
                 id="a-cat"
                 required
@@ -412,7 +412,7 @@ export function AssetsManager({
             </div>
 
             <div>
-              <Label htmlFor="a-date" required>Purchase Date</Label>
+              <Label htmlFor="a-date" step={3} required>Purchase Date</Label>
               <Input
                 id="a-date"
                 required
@@ -423,7 +423,7 @@ export function AssetsManager({
             </div>
 
             <div>
-              <Label htmlFor="a-pval" required>Purchase Value</Label>
+              <Label htmlFor="a-pval" step={4} required>Purchase Value</Label>
               <Input
                 id="a-pval"
                 required
@@ -434,7 +434,7 @@ export function AssetsManager({
             </div>
 
             <div>
-              <Label htmlFor="a-cval" required>Current Value</Label>
+              <Label htmlFor="a-cval" step={5} required>Current Value</Label>
               <Input
                 id="a-cval"
                 required
@@ -445,7 +445,7 @@ export function AssetsManager({
             </div>
 
             <div>
-              <Label htmlFor="a-qty" required>Quantity</Label>
+              <Label htmlFor="a-qty" step={6} required>Quantity</Label>
               <Input
                 id="a-qty"
                 required
@@ -457,7 +457,7 @@ export function AssetsManager({
             </div>
 
             <div>
-              <Label htmlFor="a-loc">Location</Label>
+              <Label htmlFor="a-loc" step={7}>Location</Label>
               <Input
                 id="a-loc"
                 value={location}
@@ -466,7 +466,7 @@ export function AssetsManager({
             </div>
 
             <div>
-              <Label htmlFor="a-cond">Condition</Label>
+              <Label htmlFor="a-cond" step={8}>Condition</Label>
               <Select
                 id="a-cond"
                 value={condition}
@@ -482,7 +482,7 @@ export function AssetsManager({
             </div>
 
             <div>
-              <Label htmlFor="a-stat">Status</Label>
+              <Label htmlFor="a-stat" step={9}>Status</Label>
               <Select
                 id="a-stat"
                 value={status}
@@ -497,7 +497,7 @@ export function AssetsManager({
             </div>
 
             <div className="sm:col-span-2">
-              <Label htmlFor="a-sn">Serial Number</Label>
+              <Label htmlFor="a-sn" step={10}>Serial Number</Label>
               <Input
                 id="a-sn"
                 value={serialNumber}
@@ -506,7 +506,7 @@ export function AssetsManager({
             </div>
 
             <div className="sm:col-span-2">
-              <Label htmlFor="a-desc">Description</Label>
+              <Label htmlFor="a-desc" step={11}>Description</Label>
               <Textarea
                 id="a-desc"
                 value={description}

@@ -548,7 +548,7 @@ export function LedgerManager({
         <form onSubmit={handleSaveEmployee} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <Label htmlFor="emp-name" required>Full Name</Label>
+              <Label htmlFor="emp-name" step={1} required>Full Name</Label>
               <Input
                 id="emp-name"
                 required
@@ -559,7 +559,7 @@ export function LedgerManager({
             </div>
 
             <div>
-              <Label htmlFor="emp-role" required>Profile Type</Label>
+              <Label htmlFor="emp-role" step={2} required>Profile Type</Label>
               <Select
                 id="emp-role"
                 value={empRoleType}
@@ -571,7 +571,7 @@ export function LedgerManager({
             </div>
 
             <div>
-              <Label htmlFor="emp-desig" required>Designation</Label>
+              <Label htmlFor="emp-desig" step={3} required>Designation</Label>
               <Input
                 id="emp-desig"
                 required
@@ -582,7 +582,7 @@ export function LedgerManager({
             </div>
 
             <div>
-              <Label htmlFor="emp-phone">Phone</Label>
+              <Label htmlFor="emp-phone" step={4}>Phone</Label>
               <Input
                 id="emp-phone"
                 placeholder="+880..."
@@ -592,7 +592,7 @@ export function LedgerManager({
             </div>
 
             <div>
-              <Label htmlFor="emp-email">Email</Label>
+              <Label htmlFor="emp-email" step={5}>Email</Label>
               <Input
                 id="emp-email"
                 type="email"
@@ -602,7 +602,7 @@ export function LedgerManager({
             </div>
 
             <div>
-              <Label htmlFor="emp-salary">Default Monthly Salary / Fee</Label>
+              <Label htmlFor="emp-salary" step={6}>Default Monthly Salary / Fee</Label>
               <Input
                 id="emp-salary"
                 inputMode="decimal"
@@ -612,7 +612,7 @@ export function LedgerManager({
             </div>
 
             <div>
-              <Label htmlFor="emp-join">Joining Date</Label>
+              <Label htmlFor="emp-join" step={7}>Joining Date</Label>
               <Input
                 id="emp-join"
                 type="date"
@@ -622,7 +622,7 @@ export function LedgerManager({
             </div>
 
             <div>
-              <Label htmlFor="emp-dept">Department</Label>
+              <Label htmlFor="emp-dept" step={8}>Department</Label>
               <Input
                 id="emp-dept"
                 value={empDepartment}
@@ -631,7 +631,7 @@ export function LedgerManager({
             </div>
 
             <div>
-              <Label htmlFor="emp-status">Status</Label>
+              <Label htmlFor="emp-status" step={9}>Status</Label>
               <Select
                 id="emp-status"
                 value={empStatus}
@@ -663,7 +663,7 @@ export function LedgerManager({
       >
         <form onSubmit={handleRecordPayment} className="space-y-4">
           <div>
-            <Label htmlFor="pay-emp" required>Teacher / Employee</Label>
+            <Label htmlFor="pay-emp" step={1} required>Teacher / Employee</Label>
             <Select
               id="pay-emp"
               required
@@ -681,7 +681,7 @@ export function LedgerManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="pay-month" required>Payment Month</Label>
+              <Label htmlFor="pay-month" step={2} required>Payment Month</Label>
               <Input
                 id="pay-month"
                 required
@@ -691,7 +691,7 @@ export function LedgerManager({
               />
             </div>
             <div>
-              <Label htmlFor="pay-date" required>Payment Date</Label>
+              <Label htmlFor="pay-date" step={3} required>Payment Date</Label>
               <Input
                 id="pay-date"
                 required
@@ -704,7 +704,7 @@ export function LedgerManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="pay-amt" required>Amount</Label>
+              <Label htmlFor="pay-amt" step={4} required>Amount</Label>
               <Input
                 id="pay-amt"
                 required
@@ -715,7 +715,7 @@ export function LedgerManager({
               />
             </div>
             <div>
-              <Label htmlFor="pay-method" required>Payment Method</Label>
+              <Label htmlFor="pay-method" step={5} required>Payment Method</Label>
               <Select
                 id="pay-method"
                 value={payMethod}
@@ -731,7 +731,7 @@ export function LedgerManager({
           </div>
 
           <div>
-            <Label htmlFor="pay-acc" required>Source Account (Bank / Cash)</Label>
+            <Label htmlFor="pay-acc" step={6} required>Source Account (Bank / Cash)</Label>
             <Select
               id="pay-acc"
               required
@@ -748,7 +748,7 @@ export function LedgerManager({
           </div>
 
           <div>
-            <Label htmlFor="pay-purpose" required>Payment Purpose</Label>
+            <Label htmlFor="pay-purpose" step={7} required>Payment Purpose</Label>
             <Input
               id="pay-purpose"
               required
@@ -758,7 +758,7 @@ export function LedgerManager({
           </div>
 
           <div>
-            <Label htmlFor="pay-desc">Description</Label>
+            <Label htmlFor="pay-desc" step={8}>Description</Label>
             <Textarea
               id="pay-desc"
               value={payDesc}

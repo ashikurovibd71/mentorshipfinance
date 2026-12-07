@@ -119,3 +119,102 @@ export function toChartNumber(value: MoneyInput): number {
   const normalized = fromCents(toCents(value));
   return Number(normalized);
 }
+
+const ONES = [
+  "",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
+];
+const TENS = [
+  "",
+  "",
+  "Twenty",
+  "Thirty",
+  "Forty",
+  "Fifty",
+  "Sixty",
+  "Seventy",
+  "Eighty",
+  "Ninety",
+];
+
+function integerToWordsUnder1000(n: number): string {
+  const parts: string[] = [];
+  if (n >= 100) {
+    parts.push(`${ONES[Math.floor(n / 100)]} Hundred`);
+    n %= 100;
+  }
+  if (n >= 20) {
+    const t = TENS[Math.floor(n / 10)];
+    const o = ONES[n % 10];
+    parts.push(o ? `${t} ${o}` : t);
+  } else if (n > 0) {
+    parts.push(ONES[n]);
+  }
+  return parts.join(" ");
+}
+
+function wholeNumberToWords(n: bigint): string {
+  if (n === 0n) return "Zero";
+  const scales: Array<[bigint, string]> = [
+    [1_000_000_000n, "Billion"],
+    [1_000_000n, "Million"],
+    [1_000n, "Thousand"],
+    [1n, ""],
+  ];
+  let rem = n;
+  const parts: string[] = [];
+  for (const [divisor, label] of scales) {
+    if (rem >= divisor) {
+      const chunk = Number(rem / divisor);
+      rem %= divisor;
+      const words = integerToWordsUnder1000(chunk);
+      if (words) parts.push(label ? `${words} ${label}` : words);
+    }
+  }
+  return parts.join(" ");
+}
+
+/**
+ * Converts a monetary amount into official English invoice words
+ * (e.g., "4000.00" -> "Four Thousand Taka Only.").
+ */
+export function amountToWords(
+  value: MoneyInput,
+  currencyUnit = "Taka"
+): string {
+  let cents: bigint;
+  try {
+    cents = toCents(value);
+  } catch {
+    return "Zero Only.";
+  }
+  const abs = cents < 0n ? -cents : cents;
+  const whole = abs / 100n;
+  const paisa = Number(abs % 100n);
+  const wholeWords = wholeNumberToWords(whole);
+  const unitSuffix = currencyUnit ? ` ${currencyUnit}` : "";
+
+  if (paisa > 0) {
+    const paisaWords = integerToWordsUnder1000(paisa);
+    return `${wholeWords}${unitSuffix} and ${paisaWords} Paisa Only.`;
+  }
+  return `${wholeWords}${unitSuffix} Only.`;
+}

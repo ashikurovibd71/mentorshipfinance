@@ -7,7 +7,11 @@ export type { CategoryType } from "./TransactionCategory";
 export { Employee } from "./Employee";
 export type { EmployeeRoleType, EmployeeStatus } from "./Employee";
 export { Transaction } from "./Transaction";
-export type { TransactionType, PaymentMethod } from "./Transaction";
+export type {
+  TransactionType,
+  PaymentMethod,
+  TransactionLineItem,
+} from "./Transaction";
 export { EmployeePayment } from "./EmployeePayment";
 export { Purchase } from "./Purchase";
 export type { PurchaseType } from "./Purchase";

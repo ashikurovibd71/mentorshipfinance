@@ -819,7 +819,7 @@ export function AccountsManager({
         <form onSubmit={handleSaveAccount} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <Label htmlFor="acc-name" required>Account Name</Label>
+              <Label htmlFor="acc-name" step={1} required>Account Name</Label>
               <Input
                 id="acc-name"
                 required
@@ -830,7 +830,7 @@ export function AccountsManager({
             </div>
 
             <div>
-              <Label htmlFor="acc-type" required>Account Type</Label>
+              <Label htmlFor="acc-type" step={2} required>Account Type</Label>
               <Select
                 id="acc-type"
                 value={accType}
@@ -842,7 +842,7 @@ export function AccountsManager({
             </div>
 
             <div>
-              <Label htmlFor="acc-open" required>Opening Balance</Label>
+              <Label htmlFor="acc-open" step={3} required>Opening Balance</Label>
               <Input
                 id="acc-open"
                 required
@@ -855,7 +855,7 @@ export function AccountsManager({
             {accType === "bank" ? (
               <>
                 <div>
-                  <Label htmlFor="acc-bank">Bank Name</Label>
+                  <Label htmlFor="acc-bank" step={4}>Bank Name</Label>
                   <Input
                     id="acc-bank"
                     placeholder="e.g., BRAC Bank"
@@ -864,7 +864,7 @@ export function AccountsManager({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="acc-num">Account Number</Label>
+                  <Label htmlFor="acc-num" step={5}>Account Number</Label>
                   <Input
                     id="acc-num"
                     placeholder="e.g., 15012045..."
@@ -873,7 +873,7 @@ export function AccountsManager({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <Label htmlFor="acc-branch">Branch</Label>
+                  <Label htmlFor="acc-branch" step={6}>Branch</Label>
                   <Input
                     id="acc-branch"
                     placeholder="e.g., Dhanmondi Branch"
@@ -885,7 +885,7 @@ export function AccountsManager({
             ) : null}
 
             <div className="sm:col-span-2">
-              <Label htmlFor="acc-notes">Notes</Label>
+              <Label htmlFor="acc-notes" step={7}>Notes</Label>
               <Textarea
                 id="acc-notes"
                 value={accNotes}
@@ -914,7 +914,7 @@ export function AccountsManager({
       >
         <form onSubmit={handleSaveMovement} className="space-y-4">
           <div>
-            <Label htmlFor="mov-acc" required>Account</Label>
+            <Label htmlFor="mov-acc" step={1} required>Account</Label>
             <Select
               id="mov-acc"
               required
@@ -931,7 +931,7 @@ export function AccountsManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="mov-amt" required>Amount</Label>
+              <Label htmlFor="mov-amt" step={2} required>Amount</Label>
               <Input
                 id="mov-amt"
                 required
@@ -942,7 +942,7 @@ export function AccountsManager({
               />
             </div>
             <div>
-              <Label htmlFor="mov-date" required>Date</Label>
+              <Label htmlFor="mov-date" step={3} required>Date</Label>
               <Input
                 id="mov-date"
                 required
@@ -955,7 +955,7 @@ export function AccountsManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="mov-title" required>Title</Label>
+              <Label htmlFor="mov-title" step={4} required>Title</Label>
               <Input
                 id="mov-title"
                 required
@@ -964,7 +964,7 @@ export function AccountsManager({
               />
             </div>
             <div>
-              <Label htmlFor="mov-method" required>Method</Label>
+              <Label htmlFor="mov-method" step={5} required>Method</Label>
               <Select
                 id="mov-method"
                 value={movMethod}
@@ -980,7 +980,7 @@ export function AccountsManager({
           </div>
 
           <div>
-            <Label htmlFor="mov-desc">Notes</Label>
+            <Label htmlFor="mov-desc" step={6}>Notes</Label>
             <Textarea
               id="mov-desc"
               value={movDesc}
@@ -1013,7 +1013,7 @@ export function AccountsManager({
         <form onSubmit={handleSaveTransfer} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="trf-from" required>From Account</Label>
+              <Label htmlFor="trf-from" step={1} required>From Account</Label>
               <Select
                 id="trf-from"
                 required
@@ -1028,7 +1028,7 @@ export function AccountsManager({
               </Select>
             </div>
             <div>
-              <Label htmlFor="trf-to" required>To Account</Label>
+              <Label htmlFor="trf-to" step={2} required>To Account</Label>
               <Select
                 id="trf-to"
                 required
@@ -1046,7 +1046,7 @@ export function AccountsManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="trf-amt" required>Amount</Label>
+              <Label htmlFor="trf-amt" step={3} required>Amount</Label>
               <Input
                 id="trf-amt"
                 required
@@ -1057,7 +1057,7 @@ export function AccountsManager({
               />
             </div>
             <div>
-              <Label htmlFor="trf-date" required>Transfer Date</Label>
+              <Label htmlFor="trf-date" step={4} required>Transfer Date</Label>
               <Input
                 id="trf-date"
                 required
@@ -1070,7 +1070,7 @@ export function AccountsManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="trf-title" required>Transfer Title</Label>
+              <Label htmlFor="trf-title" step={5} required>Transfer Title</Label>
               <Input
                 id="trf-title"
                 required
@@ -1079,7 +1079,7 @@ export function AccountsManager({
               />
             </div>
             <div>
-              <Label htmlFor="trf-method" required>Transfer Method</Label>
+              <Label htmlFor="trf-method" step={6} required>Transfer Method</Label>
               <Select
                 id="trf-method"
                 value={trfMethod}

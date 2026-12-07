@@ -232,7 +232,7 @@ export function ReportsManager({
               className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end"
             >
               <div className="lg:col-span-2">
-                <Label htmlFor="rpt-type" className="text-xs">Report Type</Label>
+                <Label htmlFor="rpt-type" step={1} className="text-xs">Report Type</Label>
                 <Select
                   id="rpt-type"
                   value={reportType}
@@ -251,7 +251,7 @@ export function ReportsManager({
               </div>
 
               <div>
-                <Label htmlFor="rpt-from" className="text-xs">Start Date</Label>
+                <Label htmlFor="rpt-from" step={2} className="text-xs">Start Date</Label>
                 <Input
                   id="rpt-from"
                   type="date"
@@ -261,7 +261,7 @@ export function ReportsManager({
               </div>
 
               <div>
-                <Label htmlFor="rpt-to" className="text-xs">End Date</Label>
+                <Label htmlFor="rpt-to" step={3} className="text-xs">End Date</Label>
                 <Input
                   id="rpt-to"
                   type="date"
@@ -272,7 +272,7 @@ export function ReportsManager({
 
               {reportType === "bank_statement" || reportType === "cash_statement" ? (
                 <div>
-                  <Label htmlFor="rpt-acc" className="text-xs">Account</Label>
+                  <Label htmlFor="rpt-acc" step={4} className="text-xs">Account</Label>
                   <Select
                     id="rpt-acc"
                     value={accountId}
@@ -294,7 +294,7 @@ export function ReportsManager({
                 </div>
               ) : reportType === "yearly_financial" || reportType === "monthly_pnl" ? (
                 <div>
-                  <Label htmlFor="rpt-year" className="text-xs">Year</Label>
+                  <Label htmlFor="rpt-year" step={4} className="text-xs">Year</Label>
                   <Input
                     id="rpt-year"
                     type="number"
@@ -306,7 +306,7 @@ export function ReportsManager({
                 </div>
               ) : (
                 <div>
-                  <Label htmlFor="rpt-month" className="text-xs">Month</Label>
+                  <Label htmlFor="rpt-month" step={4} className="text-xs">Month</Label>
                   <Input
                     id="rpt-month"
                     type="month"

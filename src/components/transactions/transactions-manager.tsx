@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrency, sumMoney } from "@/lib/money";
+import type { TransactionLineItem } from "@/entities/Transaction";
 import { formatDateDisplay, PAYMENT_METHOD_LABELS, PAYMENT_METHOD_OPTIONS } from "@/lib/utils";
 import { downloadTransactionVoucherPdf } from "@/lib/pdf/voucher-pdf";
 import { Button } from "@/components/ui/button";
@@ -48,8 +49,9 @@ export interface TransactionRow {
   categoryId: string | null;
   partyName: string | null;
   notes: string | null;
+  lineItems?: TransactionLineItem[] | null;
   account?: { id: string; name: string } | null;
-  category?: { id: string; name: string; color?: string } | null;
+  category?: { id: string; code?: string | null; name: string; color?: string } | null;
   attachments?: Array<{ id: string; fileName: string; mimeType: string; fileSize: number; url?: string | null }>;
 }
 
@@ -146,7 +148,9 @@ export function TransactionsManager({
       paymentMethod: row.paymentMethod,
       accountName: row.account?.name || "Account",
       categoryName: row.category?.name,
+      categoryCode: row.category?.code,
       partyName: row.partyName,
+      lineItems: row.lineItems,
     };
   }
 
@@ -375,7 +379,11 @@ export function TransactionsManager({
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <Badge variant={isIncome ? "income" : "expense"}>
+                          {row.category?.code ? `${row.category.code} · ` : ""}
                           {row.category?.name || "Uncategorized"}
+                          {row.lineItems && row.lineItems.length > 1
+                            ? ` (+${row.lineItems.length - 1})`
+                            : ""}
                         </Badge>
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap text-slate-600">
@@ -425,7 +433,9 @@ export function TransactionsManager({
                                 paymentMethod: row.paymentMethod,
                                 accountName: row.account?.name || "Account",
                                 categoryName: row.category?.name,
+                                categoryCode: row.category?.code,
                                 partyName: row.partyName,
+                                lineItems: row.lineItems,
                                 currencySymbol,
                               })
                             }

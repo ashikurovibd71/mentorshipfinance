@@ -405,6 +405,21 @@ export async function generateFinancialReport(query: ReportQuery) {
       >();
 
       for (const tx of list) {
+        if (Array.isArray(tx.lineItems) && tx.lineItems.length > 0) {
+          for (const line of tx.lineItems) {
+            const lineLabel = line.particulars || tx.category?.name || "Uncategorized";
+            if (searchLower && !lineLabel.toLowerCase().includes(searchLower)) continue;
+            const cur = map.get(lineLabel) ?? {
+              category: lineLabel,
+              count: 0,
+              total: "0.00",
+            };
+            cur.count += 1;
+            cur.total = addMoney(cur.total, line.amount);
+            map.set(lineLabel, cur);
+          }
+          continue;
+        }
         const catName = tx.category?.name || "Uncategorized";
         if (searchLower && !catName.toLowerCase().includes(searchLower)) continue;
         const cur = map.get(catName) ?? {

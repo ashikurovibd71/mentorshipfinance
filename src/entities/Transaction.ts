@@ -29,6 +29,13 @@ export type PaymentMethod =
   | "card"
   | "other";
 
+export interface TransactionLineItem {
+  categoryId: string | null;
+  categoryCode: string;
+  particulars: string;
+  amount: string;
+}
+
 @Entity({ name: "transactions" })
 export class Transaction {
   @PrimaryGeneratedColumn("uuid")
@@ -98,6 +105,9 @@ export class Transaction {
 
   @Column({ type: "text", nullable: true })
   notes: string | null;
+
+  @Column({ name: "line_items", type: "jsonb", nullable: true })
+  lineItems: TransactionLineItem[] | null;
 
   @Column({ name: "created_by_id", type: "uuid", nullable: true })
   createdById: string | null;

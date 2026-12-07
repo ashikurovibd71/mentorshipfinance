@@ -130,11 +130,18 @@ export async function updateCompanySettings(
 
 export async function listCategories(type?: CategoryType) {
   const ds = await getDataSource();
-  const where = type ? { type, isActive: true } : { isActive: true };
-  return ds.getRepository<TransactionCategory>(TABLES.TransactionCategory).find({
-    where,
-    order: { type: "ASC", name: "ASC" },
-  });
+  const qb = ds
+    .getRepository<TransactionCategory>(TABLES.TransactionCategory)
+    .createQueryBuilder("cat")
+    .where("cat.isActive = true");
+  if (type) {
+    qb.andWhere("cat.type = :type", { type });
+  }
+  return qb
+    .orderBy("cat.type", "ASC")
+    .addOrderBy("cat.code", "ASC", "NULLS LAST")
+    .addOrderBy("cat.name", "ASC")
+    .getMany();
 }
 
 export async function createCategory(
@@ -157,6 +164,7 @@ export async function createCategory(
 
     const created = await repo.save(
       repo.create({
+        code: input.code || null,
         name: input.name,
         type: input.type,
         description: input.description || null,
@@ -193,6 +201,7 @@ export async function updateCategory(
       throw new NotFoundError("Category not found");
     }
 
+    existing.code = input.code || null;
     existing.name = input.name;
     existing.type = input.type;
     existing.description = input.description || null;

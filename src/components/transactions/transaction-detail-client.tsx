@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatCurrency } from "@/lib/money";
+import { amountToWords, formatCurrency } from "@/lib/money";
 import { formatDateDisplay, PAYMENT_METHOD_LABELS } from "@/lib/utils";
 import { downloadTransactionVoucherPdf } from "@/lib/pdf/voucher-pdf";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,7 @@ export interface TransactionDetailData extends EditableTransaction {
   employeeId?: string | null;
   purchaseId?: string | null;
   account?: { id: string; name: string; accountType: string } | null;
-  category?: { id: string; name: string } | null;
+  category?: { id: string; code?: string | null; name: string } | null;
   employee?: { id: string; name: string } | null;
   attachments?: AttachmentItem[];
 }
@@ -115,7 +115,9 @@ export function TransactionDetailClient({
     paymentMethod: tx.paymentMethod,
     accountName: tx.account?.name || "Account",
     categoryName: tx.category?.name,
+    categoryCode: tx.category?.code,
     partyName: tx.partyName,
+    lineItems: tx.lineItems,
   };
 
   return (
@@ -154,7 +156,9 @@ export function TransactionDetailClient({
                 paymentMethod: tx.paymentMethod,
                 accountName: tx.account?.name || "Account",
                 categoryName: tx.category?.name,
+                categoryCode: tx.category?.code,
                 partyName: tx.partyName,
+                lineItems: tx.lineItems,
                 currencySymbol,
               })
             }
@@ -277,6 +281,57 @@ export function TransactionDetailClient({
               >
                 View Purchase Details
               </Link>
+            </div>
+          ) : null}
+
+          {tx.lineItems && tx.lineItems.length > 0 ? (
+            <div className="space-y-2">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Voucher Line Items ({isIncome ? "C.V" : "D.V"} Breakdown)
+              </h2>
+              <div className="table-wrapper rounded-lg border border-slate-200">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th scope="col" className="px-3 py-2.5 w-24">Code</th>
+                      <th scope="col" className="px-4 py-2.5">Particulars</th>
+                      <th scope="col" className="px-4 py-2.5 text-right w-32">Dr</th>
+                      <th scope="col" className="px-4 py-2.5 text-right w-32">Cr</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {tx.lineItems.map((item, idx) => (
+                      <tr key={`${item.categoryCode}-${idx}`}>
+                        <td className="px-3 py-2.5 font-mono text-xs font-semibold text-brand-700">
+                          {item.categoryCode || "-"}
+                        </td>
+                        <td className="px-4 py-2.5 font-medium text-slate-900">
+                          {item.particulars}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-slate-900">
+                          {!isIncome ? formatCurrency(item.amount, currencySymbol) : "-"}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-slate-900">
+                          {isIncome ? formatCurrency(item.amount, currencySymbol) : "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="bg-brand-50/50 border-t border-slate-200 font-semibold">
+                    <tr>
+                      <td colSpan={2} className="px-4 py-2 text-xs text-slate-700">
+                        In Word: <span className="italic font-normal">{amountToWords(tx.amount)}</span>
+                      </td>
+                      <td className="px-4 py-2 text-right tabular-nums text-slate-900">
+                        {!isIncome ? formatCurrency(tx.amount, currencySymbol) : formatCurrency(tx.amount, currencySymbol)}
+                      </td>
+                      <td className="px-4 py-2 text-right tabular-nums text-slate-900">
+                        {formatCurrency(tx.amount, currencySymbol)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             </div>
           ) : null}
 

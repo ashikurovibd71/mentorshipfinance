@@ -17,6 +17,7 @@ import { InitialSchema1733500000000 } from "./migrations/1733500000000-InitialSc
 import { AddAttachmentExternalUrl1733510000000 } from "./migrations/1733510000000-AddAttachmentExternalUrl";
 import { AddSmtpSettings1733520000000 } from "./migrations/1733520000000-AddSmtpSettings";
 import { EnableCascadeDeletes1733530000000 } from "./migrations/1733530000000-EnableCascadeDeletes";
+import { AddCategoryCodesAndLineItems1733540000000 } from "./migrations/1733540000000-AddCategoryCodesAndLineItems";
 
 const entities = [
   User,
@@ -51,6 +52,7 @@ function createDataSource(): DataSource {
       AddAttachmentExternalUrl1733510000000,
       AddSmtpSettings1733520000000,
       EnableCascadeDeletes1733530000000,
+      AddCategoryCodesAndLineItems1733540000000,
     ],
     extra: {
       max: 5,
@@ -60,7 +62,7 @@ function createDataSource(): DataSource {
   });
 }
 
-const SCHEMA_VERSION = "2026-12-07-cascade-v4";
+const SCHEMA_VERSION = "2026-12-07-vouchers-v5";
 
 const globalForDb = globalThis as unknown as {
   __mentorshipDataSource?: DataSource;

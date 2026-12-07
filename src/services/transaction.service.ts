@@ -8,9 +8,10 @@ import type {
   Purchase,
   Transaction,
   TransactionCategory,
+  TransactionLineItem,
   TransactionType,
 } from "@/entities";
-import { fromCents, toCents } from "@/lib/money";
+import { fromCents, sumMoney, toCents } from "@/lib/money";
 import { generateReferenceNumber } from "@/lib/reference";
 import type { SessionPayload } from "@/lib/auth/session";
 import {
@@ -105,9 +106,13 @@ export async function listTransactions(filters: TransactionFilterParams = {}) {
   }
 
   if (filters.categoryId) {
-    qb.andWhere("tx.categoryId = :categoryId", {
-      categoryId: filters.categoryId,
-    });
+    qb.andWhere(
+      "(tx.categoryId = :categoryId OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(tx.line_items, '[]'::jsonb)) elem WHERE elem->>'categoryId' = :categoryIdText))",
+      {
+        categoryId: filters.categoryId,
+        categoryIdText: filters.categoryId,
+      }
+    );
   }
 
   if (filters.paymentMethod && filters.paymentMethod !== "all") {
@@ -219,6 +224,81 @@ export async function getTransactionById(id: string) {
   return { ...tx, attachments };
 }
 
+async function resolveVoucherData(
+  manager: import("typeorm").EntityManager,
+  input: z.infer<typeof transactionSchema>
+): Promise<{
+  normalizedAmount: string;
+  primaryCategoryId: string | null;
+  resolvedTitle: string;
+  lineItems: TransactionLineItem[] | null;
+}> {
+  const catRepo = manager.getRepository<TransactionCategory>(
+    TABLES.TransactionCategory
+  );
+
+  if (input.lineItems && input.lineItems.length > 0) {
+    const resolvedLines: TransactionLineItem[] = [];
+    for (const item of input.lineItems) {
+      let matchedCat: TransactionCategory | null = null;
+      const cleanCatId = item.categoryId?.trim() || null;
+      if (cleanCatId) {
+        matchedCat = await catRepo.findOne({ where: { id: cleanCatId } });
+        if (!matchedCat) {
+          throw new BadRequestError("One of the selected categories does not exist");
+        }
+      }
+      resolvedLines.push({
+        categoryId: cleanCatId,
+        categoryCode: (item.categoryCode?.trim() || matchedCat?.code || "").trim(),
+        particulars: item.particulars.trim(),
+        amount: fromCents(toCents(item.amount)),
+      });
+    }
+
+    const normalizedAmount = sumMoney(resolvedLines.map((l) => l.amount));
+    const primaryCategoryId = resolvedLines[0]?.categoryId || null;
+    const autoTitle =
+      resolvedLines.length === 1
+        ? resolvedLines[0].particulars
+        : `${resolvedLines[0].particulars} (+${resolvedLines.length - 1} more)`;
+    const resolvedTitle = input.title?.trim() || autoTitle;
+
+    return {
+      normalizedAmount,
+      primaryCategoryId,
+      resolvedTitle,
+      lineItems: resolvedLines,
+    };
+  }
+
+  let singleCat: TransactionCategory | null = null;
+  if (input.categoryId) {
+    singleCat = await catRepo.findOne({ where: { id: input.categoryId } });
+    if (!singleCat) {
+      throw new BadRequestError("Selected category does not exist");
+    }
+  }
+
+  const normalizedAmount = fromCents(toCents(input.amount));
+  const resolvedTitle = input.title?.trim() || singleCat?.name || "Voucher Entry";
+  const singleLineItems: TransactionLineItem[] = [
+    {
+      categoryId: input.categoryId || null,
+      categoryCode: singleCat?.code || "",
+      particulars: resolvedTitle,
+      amount: normalizedAmount,
+    },
+  ];
+
+  return {
+    normalizedAmount,
+    primaryCategoryId: input.categoryId || null,
+    resolvedTitle,
+    lineItems: singleLineItems,
+  };
+}
+
 export async function createIncomeOrExpense(
   rawInput: z.input<typeof transactionSchema>,
   actor: SessionPayload,
@@ -226,8 +306,6 @@ export async function createIncomeOrExpense(
 ) {
   const input = transactionSchema.parse(rawInput);
   const preparedAttachment = await prepareAttachmentRecord(attachment);
-
-  const normalizedAmount = fromCents(toCents(input.amount));
   const prefix = input.type === "income" ? "INC" : "EXP";
   const referenceNumber =
     input.referenceNumber?.trim() ||
@@ -236,14 +314,8 @@ export async function createIncomeOrExpense(
   const ds = await getDataSource();
 
   return ds.transaction(async (manager) => {
-    if (input.categoryId) {
-      const cat = await manager
-        .getRepository<TransactionCategory>(TABLES.TransactionCategory)
-        .findOne({ where: { id: input.categoryId } });
-      if (!cat) {
-        throw new BadRequestError("Selected category does not exist");
-      }
-    }
+    const { normalizedAmount, primaryCategoryId, resolvedTitle, lineItems } =
+      await resolveVoucherData(manager, input);
 
     await applyBalanceDeltas(
       manager,
@@ -259,16 +331,17 @@ export async function createIncomeOrExpense(
       txRepo.create({
         referenceNumber,
         type: input.type,
-        title: input.title,
+        title: resolvedTitle,
         description: input.description || null,
         amount: normalizedAmount,
         transactionDate: input.transactionDate,
         paymentMethod: input.paymentMethod,
         accountId: input.accountId,
         targetAccountId: null,
-        categoryId: input.categoryId || null,
+        categoryId: primaryCategoryId,
         partyName: input.partyName || null,
         notes: input.notes || null,
+        lineItems,
         createdById: actor.userId,
       })
     );
@@ -296,13 +369,14 @@ export async function createIncomeOrExpense(
       action: "CREATE",
       entityType: "Transaction",
       entityId: created.id,
-      summary: `Created ${input.type} "${input.title}" (${referenceNumber}) for ${normalizedAmount}`,
+      summary: `Created ${input.type} "${resolvedTitle}" (${referenceNumber}) for ${normalizedAmount}`,
       newData: {
         referenceNumber,
         type: input.type,
         amount: normalizedAmount,
         accountId: input.accountId,
         transactionDate: input.transactionDate,
+        lineItemCount: lineItems?.length ?? 1,
       },
     });
 
@@ -318,7 +392,6 @@ export async function updateIncomeOrExpense(
 ) {
   const input = transactionSchema.parse(rawInput);
   const preparedAttachment = await prepareAttachmentRecord(attachment);
-  const normalizedAmount = fromCents(toCents(input.amount));
 
   const ds = await getDataSource();
 
@@ -331,6 +404,9 @@ export async function updateIncomeOrExpense(
     if (existing.type !== "income" && existing.type !== "expense") {
       throw new BadRequestError("Only income or expense transactions can be edited here");
     }
+
+    const { normalizedAmount, primaryCategoryId, resolvedTitle, lineItems } =
+      await resolveVoucherData(manager, input);
 
     const previousSnapshot = {
       type: existing.type,
@@ -362,15 +438,16 @@ export async function updateIncomeOrExpense(
     await applyBalanceDeltas(manager, [...reverseOld, ...applyNew]);
 
     existing.type = input.type;
-    existing.title = input.title;
+    existing.title = resolvedTitle;
     existing.description = input.description || null;
     existing.amount = normalizedAmount;
     existing.transactionDate = input.transactionDate;
     existing.paymentMethod = input.paymentMethod;
     existing.accountId = input.accountId;
-    existing.categoryId = input.categoryId || null;
+    existing.categoryId = primaryCategoryId;
     existing.partyName = input.partyName || null;
     existing.notes = input.notes || null;
+    existing.lineItems = lineItems;
     if (input.referenceNumber?.trim()) {
       existing.referenceNumber = input.referenceNumber.trim();
     }

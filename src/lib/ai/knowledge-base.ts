@@ -76,15 +76,16 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Credit** সেকশনে কোম্পানির সব আয় (Course Enrollment, Mentorship Fee, Workshop, Consulting ইত্যাদি) সংরক্ষণ করা হয় এবং অফিসিয়াল Credit Receipt তৈরি করা যায়।",
     formGuideBn: [
-      "**Add Credit ফর্ম (`/income/new`) পূরণের নিয়ম:**",
-      "1. **Title (আবশ্যক)**: আয়ের শিরোনাম লিখুন (যেমন: *Batch 12 Course Fee*)।",
-      "2. **Amount (আবশ্যক)**: টাকার পরিমাণ দিন (`0.01` বা বেশি, যেমন `15000.00`)।",
-      "3. **Date (আবশ্যক)**: লেনদেনের তারিখ সিলেক্ট করুন।",
-      "4. **Account (আবশ্যক)**: কোন Bank বা Cash অ্যাকাউন্টে টাকা জমা হবে তা বেছে নিন — সেভ করলে ওই অ্যাকাউন্টের ব্যালেন্স বেড়ে যাবে।",
-      "5. **Payment Method**: Cash, Bank Transfer, bKash/Mobile Banking, Card, Cheque বা Other সিলেক্ট করুন।",
-      "6. **Category & Received From (Party Name)**: ক্যাটাগরি এবং কার কাছ থেকে টাকা পেলেন তার নাম দিন।",
-      "7. **Reference Number (ঐচ্ছিক)**: ফাঁকা রাখলে সিস্টেম নিজেই `INC-...` নম্বর বানাবে।",
-      "8. **Attachment (ঐচ্ছিক)**: রিসিট ছবি (PNG/JPG/WEBP) বা PDF আপলোড করলে ছবি সরাসরি **ImgBB**-তে সেভ হবে।",
+      "**Add Credit ফর্ম (`/income/new`) — প্রতিটি ইনপুট নম্বর অনুযায়ী পূরণের নিয়ম:**",
+      "**[1] Name (From / Payer)**: টাকা প্রদানকারী ছাত্র, ব্যাচ বা ক্লায়েন্টের নাম লিখুন (যেমন: *Ovi / Batch 12*)।",
+      "**[2] Voucher No (V.No)**: রিসিট/ভাউচার নম্বর দিন (যেমন: `001`), ফাঁকা রাখলে অটো তৈরি হবে।",
+      "**[3] Date (আবশ্যক)**: আয়ের তারিখ সিলেক্ট করুন।",
+      "**[4] Deposit Account (Dr) (আবশ্যক)**: যে Bank বা Cash অ্যাকাউন্টে টাকা জমা হবে তা বেছে নিন।",
+      "**[5] Payment Method**: Cash, Bank Transfer, bKash/Nagad, Card বা Cheque সিলেক্ট করুন।",
+      "**[6] Voucher Title (Optional)**: চাইলে শিরোনাম দিন, অথবা ফাঁকা রাখলে নিচের Particulars থেকে অটো তৈরি হবে।",
+      "**[7] C.V Particulars & Codes (মাল্টি-ক্যাটাগরি টেবিল)**: প্রতিটি রো-তে Category সিলেক্ট করলে তার `Code` (`1001`, `1002`...) অটো বসে যাবে, তারপর `Particulars` ও `Cr Amount` লিখুন। আরও ক্যাটাগরি যোগ করতে **+ Add Category** চাপুন — নিচে **In Total** ও **In Word** অটো দেখাবে!",
+      "**[8] Supporting Document (ঐচ্ছিক)**: রিসিট ছবি (`PNG`/`JPG`/`WEBP`, সরাসরি **ImgBB**-তে সেভ হবে) বা PDF আপলোড করুন।",
+      "**[9] Description / Notes (ঐচ্ছিক)**: বাড়তি নোট লিখে **Save Credit Voucher** চাপুন।",
     ].join("\n"),
     tableFilterGuideBn: [
       "**Credit টেবিলে ফিল্টার করার নিয়ম (`/income`):**",
@@ -114,14 +115,16 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Debit** সেকশনে অফিসের সব খরচ (অফিস ভাড়া, ইন্টারনেট/সার্ভার, মার্কেটিং, খাবার, যাতায়াত ইত্যাদি) হিসাব রাখা হয় এবং Payment Voucher তৈরি হয়।",
     formGuideBn: [
-      "**Add Debit ফর্ম (`/expenses/new`) পূরণের নিয়ম:**",
-      "1. **Title (আবশ্যক)**: খরচের বিবরণ লিখুন (যেমন: *Office Internet Bill*)।",
-      "2. **Amount (আবশ্যক)**: খরচের পরিমাণ লিখুন।",
-      "3. **Date (আবশ্যক)**: পেমেন্টের তারিখ দিন।",
-      "4. **Paid From Account (আবশ্যক)**: কোন Bank বা Cash অ্যাকাউন্ট থেকে টাকা খরচ হয়েছে তা সিলেক্ট করুন।",
-      "5. **Payment Method & Category**: পেমেন্ট মাধ্যম এবং খরচের ক্যাটাগরি বেছে নিন।",
-      "6. **Paid To / Party Name (ঐচ্ছিক)**: দোকান, ভেন্ডর বা প্রাপকের নাম দিন।",
-      "7. **Attachment (ঐচ্ছিক)**: বিল বা মেমোর ছবি/PDF আপলোড করতে পারেন।",
+      "**Add Debit ফর্ম (`/expenses/new`) — প্রতিটি ইনপুট নম্বর অনুযায়ী পূরণের নিয়ম:**",
+      "**[1] Name (To / Receiver)**: যিনি টাকা গ্রহণ করছেন বা ভেন্ডরের নাম লিখুন (যেমন: *Ovi*)।",
+      "**[2] Voucher No (V.No)**: D.V নম্বর লিখুন (যেমন: `001`), ফাঁকা রাখলে অটো `EXP-...` তৈরি হবে।",
+      "**[3] Date (আবশ্যক)**: খরচের তারিখ সিলেক্ট করুন।",
+      "**[4] Paid From Account (Cr) (আবশ্যক)**: কোন Bank বা Cash অ্যাকাউন্ট থেকে টাকা দেওয়া হয়েছে তা বেছে নিন।",
+      "**[5] Payment Method**: Cash, Bank Transfer, Mobile Banking বা Card সিলেক্ট করুন।",
+      "**[6] Voucher Title (Optional)**: শিরোনাম দিন অথবা ফাঁকা রাখুন (Particulars থেকে অটো তৈরি হবে)।",
+      "**[7] D.V Particulars & Codes (মাল্টি-ক্যাটাগরি টেবিল)**: Category বেছে নিলে `Code` (`3001 Teacher Payment`, `3002 Personal Hygiene`, `3003 Travel Cost`, `3004 Staff Food`, `3005 Software Payment`...) অটো বসে যাবে, পাশে `Dr Amount` দিন। একাধিক খরচ এক ভাউচারে যোগ করতে **+ Add Category** বাটনে ক্লিক করুন — নিচে **In Total** ও **In Word** অটো দেখাবে!",
+      "**[8] Supporting Document (ঐচ্ছিক)**: বিল বা মেমোর ছবি (**ImgBB**) বা PDF আপলোড করুন।",
+      "**[9] Description / Notes (ঐচ্ছিক)**: নোট দিয়ে **Save Debit Voucher** চাপুন — প্রিন্ট/PDF ইনভয়েস হবে ঠিক `D.V (Invoice)` `Dr / Cr` ছকে!",
     ].join("\n"),
     tableFilterGuideBn: [
       "**Debit টেবিলে ফিল্টার করার নিয়ম (`/expenses`):**",
@@ -149,10 +152,10 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Bank & Cash** পেজে আপনার কোম্পানির সব ব্যাংক অ্যাকাউন্ট, মোবাইল ব্যাংকিং বা ক্যাশ হ্যান্ড অ্যাকাউন্ট তৈরি, Deposit/Withdraw এবং এক অ্যাকাউন্ট থেকে আরেক অ্যাকাউন্টে Transfer করা যায়।",
     formGuideBn: [
-      "**Accounts পেজে ৩টি ফর্ম রয়েছে:**",
-      "1. **Add Account**: Account Name (যেমন: *BRAC Bank*, *Office Cash*), Type (`Bank Account` বা `Cash in Hand`), Opening Balance, এবং Bank/Account No দিন।",
-      "2. **Deposit / Withdraw**: শুধু ক্যাশ জমা বা উত্তোলনের জন্য Account, Action (`Deposit` বা `Withdraw`), Amount এবং Date দিন।",
-      "3. **Transfer Between Accounts**: একটি অ্যাকাউন্ট (`From`) থেকে অন্য অ্যাকাউন্টে (`To`) টাকা পাঠান — উভয় অ্যাকাউন্টের ব্যালেন্স একসাথে আপডেট হবে।",
+      "**Bank & Cash ফর্মসমূহের সিরিয়াল নম্বর অনুযায়ী গাইড:**",
+      "• **Add Account**: `[1]` Account Name, `[2]` Account Type (`Bank`/`Cash`), `[3]` Opening Balance, `[4]` Bank Name, `[5]` Account Number, `[6]` Branch, `[7]` Notes।",
+      "• **Deposit / Withdraw**: `[1]` Account, `[2]` Amount, `[3]` Date, `[4]` Title, `[5]` Method, `[6]` Notes।",
+      "• **Internal Transfer**: `[1]` From Account, `[2]` To Account, `[3]` Amount, `[4]` Transfer Date, `[5]` Transfer Title, `[6]` Transfer Method।",
     ].join("\n"),
     tableFilterGuideBn:
       "প্রতিটি অ্যাকাউন্ট কার্ডে ক্লিক করলে নিচে বা `/accounts/[id]` পেজে ওই অ্যাকাউন্টের সম্পূর্ণ স্টেটমেন্ট ও লেনদেন হিস্ট্রি দেখা যায়।",
@@ -174,10 +177,10 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Ledger & Staff** সেকশনে সব Teacher, Mentor ও Employee-দের প্রোফাইল, সেলফ-রেজিস্ট্রেশন লিংক, এবং স্যালারি/সম্মানী পেমেন্ট পরিচালনা করা হয়।",
     formGuideBn: [
-      "**এই মডিউলের ফর্মসমূহ:**",
-      "1. **Add Teacher / Employee**: Full Name, Role Type (`Teacher / Mentor` বা `Staff / Employee`), Designation, Email (ইমেইল দিলে অটো PDF ইনভয়েস যাবে!), Phone, এবং Expected Monthly Salary দিন।",
-      "2. **Record Payment**: Teacher/Employee সিলেক্ট করে Salary Month (`YYYY-MM`), Payment Date, Amount, Method, এবং Paid From Account দিন। **Send Invoice PDF via Email** টিক থাকলে পেমেন্ট সেভ হওয়ার সাথে সাথে Gmail SMTP দিয়ে PDF ইনভয়েস ইমেইল হয়ে যাবে!",
-      "3. **Registration Link (`/enroll`)**: *Registration Link* বাটনে ক্লিক করে Teacher বা Staff স্কোপ ও মেয়াদ দিয়ে শেয়ারযোগ্য লিংক বানিয়ে হোয়াটসঅ্যাপ/ইমেইলে পাঠালে টিচাররা নিজেরাই ফর্ম পূরণ করে যুক্ত হতে পারবে।",
+      "**Ledger & Staff ফর্মগুলোর [1], [2], [3]... নম্বর গাইড:**",
+      "• **Add Teacher / Employee**: `[1]` Full Name, `[2]` Profile Type (`Teacher`/`Staff`), `[3]` Designation, `[4]` Phone, `[5]` Email (অটো ইনভয়েসের জন্য), `[6]` Default Monthly Salary, `[7]` Joining Date, `[8]` Department, `[9]` Status।",
+      "• **Record Payment**: `[1]` Teacher / Employee, `[2]` Payment Month (`YYYY-MM`), `[3]` Payment Date, `[4]` Amount, `[5]` Payment Method, `[6]` Source Account, `[7]` Payment Purpose, `[8]` Description + **Send Invoice PDF via Email** টিক দিয়ে সেভ করলে Gmail SMTP দিয়ে PDF ইনভয়েস চলে যাবে।",
+      "• **Registration Link (`/enroll`)**: *Registration Link* বাটন থেকে লিংক বানালে টিচাররা `[1]`–`[9]` ধাপ পূরণ করে নিজেরাই যুক্ত হতে পারবে।",
     ].join("\n"),
     tableFilterGuideBn: [
       "**Ledger টেবিলে ফিল্টার করার নিয়ম:**",
@@ -203,12 +206,12 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Payment History (`/payments`)** হলো কোম্পানির ইউনিফাইড পেমেন্ট লেজার — এখানে **Credit, Debit, Teacher & Staff Salary, Purchases এবং Account Transfers** সব একসাথে দেখা যায়।",
     formGuideBn:
-      "এখান থেকে সরাসরি **Record Staff Payment** মডাল দিয়ে টিচার/স্টাফদের স্যালারি পরিশোধ ও ইনভয়েস ইমেইল করা যায়, অথবা উপরের **+ Add Credit** ও **+ Add Debit** বাটন দিয়ে নতুন লেনদেনে যাওয়া যায়।",
+      "**Record Staff Payment (`/payments`) ফর্মের নম্বর অনুযায়ী পূরণ:** `[1]` Teacher/Employee বেছে নিন → `[2]` Salary Month → `[3]` Payment Date → `[4]` Amount → `[5]` Method → `[6]` Paid From Account → `[7]` Purpose → `[8]` Notes → এবং **Send Invoice PDF via Email** টিক দিয়ে **Save Payment** চাপুন।",
     tableFilterGuideBn: [
-      "**Payment History টেবিলে ফিল্টার করার নিয়ম:**",
-      "1. **উপরের মডিউল ট্যাব**: `All Payments`, `Credit (Money In)`, `Debit (Money Out)`, `Teacher & Staff`, `Purchases`, অথবা `Transfers & Bank/Cash` ট্যাবে ক্লিক করলেই সাথে সাথে তালিকা ফিল্টার হবে।",
-      "2. **Search**: টাইটেল, পার্টি/ভেন্ডর বা রেফারেন্স নম্বর (`PAY-...`, `INC-...`, `PUR-...`) লিখে খুঁজুন।",
-      "3. **Account / Method / Month / From-To Date**: ড্রপডাউন ও তারিখ দিয়ে **Apply Filters** চাপুন (আর সব দেখতে **Reset** চাপুন)।",
+      "**Payment History টেবিলে [1]–[6] ফিল্টার করার নিয়ম:**",
+      "• **উপরের মডিউল ট্যাব**: `All Payments`, `Credit (Money In)`, `Debit (Money Out)`, `Teacher & Staff`, `Purchases`, বা `Transfers & Bank/Cash` বাটনে ক্লিক করুন।",
+      "• **`[1]` Search**: টাইটেল, পার্টি বা রেফারেন্স লিখে খুঁজুন।",
+      "• **`[2]` Account**, **`[3]` Method**, **`[4]` Month**, **`[5]` From Date**, **`[6]` To Date**: সিলেক্ট করে **Apply Filters** চাপুন, আর সব দেখতে **Reset** চাপুন।",
     ].join("\n"),
     actionsAndRulesBn:
       "• **Export PDF**: ফিল্টার করা সব পেমেন্টের তালিকা এক ক্লিকে PDF হিসেবে ডাউনলোড হবে।\n• প্রতিটি রো-তে **Eye** (বিস্তারিত), **FileText** (A4 প্রিন্ট), **Download** (PDF), স্টাফ পেমেন্ট হলে **Mail** (Gmail ইনভয়েস পাঠানো), এবং **Trash** (ডিলিট ও ব্যালেন্স রিভার্স) বাটন রয়েছে।",
@@ -228,13 +231,10 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Purchases** মডিউলে অফিসের দৈনন্দিন কেনাকাটা (`Regular Purchase`) এবং স্থায়ী সম্পদ কেনাকাটা (`Fixed Asset Purchase`) হিসাব রাখা হয়।",
     formGuideBn: [
-      "**Add Purchase ফর্ম পূরণের নিয়ম:**",
-      "1. **Item Name (আবশ্যক)**: কী কেনা হচ্ছে (যেমন: *Studio Camera*, *Office Tea & Snacks*)।",
-      "2. **Purchase Type**: অফিস খরচ হলে `Regular Purchase`, আর ল্যাপটপ/ক্যামেরা/ফার্নিচার হলে `Fixed Asset Purchase` দিন।",
-      "3. **Quantity ও Unit Price**: সংখ্যা ও একক দাম লিখলে **Total Amount** অটো হিসাব হয়ে যাবে।",
-      "4. **Vendor Name, Account & Date**: দোকান/ভেন্ডরের নাম, তারিখ এবং যে অ্যাকাউন্ট থেকে টাকা দেওয়া হয়েছে তা বেছে নিন।",
-      "5. **Asset Location & Serial (Asset টাইপ হলে)**: সম্পদটি কোথায় থাকবে এবং সিরিয়াল নম্বর দিন — সেভ করলেই **Assets Inventory**-তে অটো যুক্ত হবে!",
-      "6. **Invoice File (ঐচ্ছিক)**: কেনাকাটার বিল/রিসিট আপলোড করলে ImgBB-তে সেভ হবে।",
+      "**Record Purchase ফর্মের [1]–[13] নম্বর অনুযায়ী পূরণের নিয়ম:**",
+      "`[1]` **Product / Item Name** → `[2]` **Purchase Type** (`Regular` অথবা `Asset Purchase`) → `[3]` **Category** → `[4]` **Quantity** ও `[5]` **Unit Price** (টোটাল অটো হিসাব হবে)।",
+      "`[6]` **Purchase Date** → `[7]` **Vendor / Shop Name** → `[8]` **Payment Method** → `[9]` **Paid From Account**।",
+      "যদি `Asset Purchase` হয় তবে `[10]` **Asset Location** ও `[11]` **Serial Number** দিলে **Assets Inventory**-তে অটো যুক্ত হবে! শেষে `[12]` **Invoice Attachment** ও `[13]` **Description** দিয়ে সেভ করুন।",
     ].join("\n"),
     tableFilterGuideBn: [
       "**Purchases টেবিলে ফিল্টার করার নিয়ম:**",
@@ -259,10 +259,9 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Assets** পেজে কোম্পানির সব স্থায়ী সম্পদ (ল্যাপটপ, ক্যামেরা, ফার্নিচার ইত্যাদি), তাদের Purchase Value, Current Value, Location এবং Condition ট্র্যাক করা হয়।",
     formGuideBn: [
-      "**Add Asset ফর্ম পূরণের নিয়ম:**",
-      "1. **Asset Name & Category**: সম্পদের নাম ও ক্যাটাগরি (যেমন: *Computer Equipment*, *Furniture*)।",
-      "2. **Purchase Date, Purchase Value ও Current Value**: ক্রয়মূল্য ও বর্তমান মূল্য দিন (হিসাবের ব্যালেন্স পরিবর্তন না করে ইনভেন্টরি রেকর্ড রাখে; টাকা কেটে কিনতে চাইলে **Purchases** থেকে `Fixed Asset` হিসেবে এন্ট্রি করুন)।",
-      "3. **Quantity, Location, Condition (`new`/`good`/`fair`/`damaged`) ও Status (`active`/`maintenance`/`disposed`)** সিলেক্ট করে সেভ করুন।",
+      "**Register Asset ফর্মের [1]–[11] নম্বর অনুযায়ী গাইড:**",
+      "`[1]` **Asset Name** → `[2]` **Category** → `[3]` **Purchase Date** → `[4]` **Purchase Value** → `[5]` **Current Value** → `[6]` **Quantity** → `[7]` **Location** → `[8]` **Condition** (`New`/`Good`/`Fair`/`Damaged`) → `[9]` **Status** (`Active`/`Maintenance`/`Disposed`) → `[10]` **Serial Number** → `[11]` **Description**।",
+      "*(নোট: টাকা অ্যাকাউন্ট থেকে কেটে কিনতে হলে **Purchases** পেজে `Asset Purchase` হিসেবে এন্ট্রি করুন।)*",
     ].join("\n"),
     tableFilterGuideBn: [
       "**Assets টেবিলে ফিল্টার করার নিয়ম:**",
@@ -286,12 +285,12 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Reports** সেকশন থেকে ১৩ ধরনের অ্যাকাউন্টিং রিপোর্ট (Profit & Loss, Bank/Cash Statement, Teacher/Employee Payment, Category Debit ইত্যাদি) তৈরি এবং Excel/CSV/PDF ডাউনলোড করা যায়।",
     formGuideBn:
-      "উপরের **Report Type** ড্রপডাউন থেকে আপনার দরকারি রিপোর্ট বেছে নিন (যেমন: `Monthly Profit & Loss Summary`, `Bank Account Statement`, `Teacher Payment Report`)।",
+      "ফিল্টার বারের **`[1]` Report Type** থেকে ১৩টির মধ্যে পছন্দের রিপোর্ট বেছে নিন (যেমন: `Monthly Profit & Loss Summary`, `Bank Account Statement`, `Category-wise Debit Report`)।",
     tableFilterGuideBn: [
-      "**রিপোর্ট ফিল্টার ও এক্সপোর্ট করার নিয়ম:**",
-      "1. **Month / Year বা Start-End Date**: নির্দিষ্ট মাস, বছর বা তারিখ রেঞ্জ দিন।",
-      "2. **Account (ঐচ্ছিক) ও Search**: নির্দিষ্ট ব্যাংক/ক্যাশ অ্যাকাউন্ট বা কীওয়ার্ড দিয়ে **Generate Report** বাটনে ক্লিক করুন।",
-      "3. **Export বাটন**: ডানপাশে **Print**, **Excel (.xlsx)**, **CSV**, এবং **PDF** বাটনে ক্লিক করে সাথে সাথে রিপোর্ট নামিয়ে নিন।",
+      "**Reports [1]–[4] ফিল্টার ও এক্সপোর্ট গাইড:**",
+      "• **`[1]` Report Type**: রিপোর্টের ধরন সিলেক্ট করুন।",
+      "• **`[2]` Start Date** ও **`[3]` End Date** অথবা **`[4]` Month / Year / Account**: সময়সীমা দিয়ে **Generate Report** চাপুন।",
+      "• **Export বাটন**: উপরে **Print A4**, **Export CSV**, **Export Excel**, এবং **Download PDF** বাটনে ক্লিক করে রিপোর্ট নামিয়ে নিন।",
     ].join("\n"),
     actionsAndRulesBn:
       "সব রিপোর্টে ব্র্যান্ড লোগো, সারাংশ (Opening Balance, Credit, Debit, Net Profit/Loss) এবং সফট-ডিলিট বাদ দিয়ে সঠিক হিসাব দেখানো হয়।",
@@ -310,11 +309,11 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     summaryBn:
       "**Settings** পেজ থেকে কোম্পানির নাম ও তথ্য, Negative Balance নিরাপত্তা রুল, **Gmail SMTP (ইনভয়েস ইমেইল)**, কাস্টম ক্যাটাগরি, অ্যাডমিন/স্টাফ ইউজার তৈরি এবং Audit Logs দেখা যায়।",
     formGuideBn: [
-      "**Settings-এর প্রধান ফর্মসমূহ:**",
-      "1. **Company & Accounting Preferences**: Company Name, Currency Symbol (`৳`), Email/Phone এবং `Prevent Negative Account Balances` টিক দিয়ে সেভ করুন।",
-      "2. **Gmail SMTP & Invoice Email Settings**: Automatic Email অন/অফ করুন, Gmail অ্যাড্রেস ও ১৬-অক্ষরের Gmail App Password দিয়ে **Save SMTP Settings** চাপুন। এরপর **Send Test Email** দিয়ে যাচাই করুন!",
-      "3. **Transaction Categories**: Credit, Debit বা Purchase ক্যাটাগরি রঙসহ তৈরি করুন।",
-      "4. **Team Users & Security**: নতুন Admin/Accountant/Viewer ইউজার তৈরি করুন বা পাসওয়ার্ড পরিবর্তন করুন।",
+      "**Settings-এর প্রতিটি সেকশনের [1], [2], [3]... গাইড:**",
+      "• **Company Preferences**: `[1]` Company Name, `[2]` Tagline, `[3]` Currency Symbol, `[4]` Currency Code, `[5]` Contact Email, `[6]` Phone, `[7]` Office Address + Negative Balance Guard।",
+      "• **Gmail SMTP Settings**: `[1]` Gmail / SMTP Email, `[2]` Gmail App Password, `[3]` Sender Display Name, `[4]` SMTP Host (`smtp.gmail.com`), `[5]` SMTP Port (`465`) দিয়ে **Save SMTP Settings** ও **Send Test Email** চাপুন।",
+      "• **Transaction Categories**: `[1]` Code (যেমন `3001`), `[2]` Name, `[3]` Type (`Debit`/`Credit`/`Purchase`), `[4]` Color দিয়ে **Add** চাপুন।",
+      "• **Change Password (`[1]`–`[2]`) & Team Users (`[1]`–`[3]`)** ফর্ম থেকে পাসওয়ার্ড ও ইউজার ম্যানেজ করুন।",
     ].join("\n"),
     tableFilterGuideBn:
       "**Recent Audit Logs** তালিকায় কে কখন কোন রেকর্ড তৈরি, আপডেট বা ডিলিট করেছে তার সময়সহ রেকর্ড দেখা যায়।",

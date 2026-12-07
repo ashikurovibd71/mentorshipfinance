@@ -6,7 +6,8 @@ import { createPortal } from "react-dom";
 import { Download, Printer } from "lucide-react";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Button } from "@/components/ui/button";
-import { formatCurrency } from "@/lib/money";
+import { amountToWords, formatCurrency } from "@/lib/money";
+import type { TransactionLineItem } from "@/entities/Transaction";
 import {
   formatDateDisplay,
   formatMonthDisplay,
@@ -29,7 +30,9 @@ export type PrintableDocument =
       paymentMethod: string;
       accountName: string;
       categoryName?: string | null;
+      categoryCode?: string | null;
       partyName?: string | null;
+      lineItems?: TransactionLineItem[] | null;
     }
   | {
       docKind: "employee_payment";
@@ -76,9 +79,9 @@ function PrintableSheet({
 
   const docHeading =
     doc.docKind === "income"
-      ? "Credit Receipt"
+      ? "C.V (Invoice)"
       : doc.docKind === "expense"
-        ? "Debit Payment Voucher"
+        ? "D.V (Invoice)"
         : doc.docKind === "employee_payment"
           ? doc.roleType === "teacher"
             ? "Teacher Payment Voucher"
@@ -111,6 +114,21 @@ function PrintableSheet({
   const totalAmount =
     doc.docKind === "purchase" ? doc.totalAmount : doc.amount;
 
+  const isLedgerVoucher = doc.docKind === "income" || doc.docKind === "expense";
+  const voucherLines: TransactionLineItem[] =
+    isLedgerVoucher && doc.lineItems && doc.lineItems.length > 0
+      ? doc.lineItems
+      : isLedgerVoucher
+        ? [
+            {
+              categoryId: null,
+              categoryCode: doc.categoryCode || "",
+              particulars: doc.title,
+              amount: doc.amount,
+            },
+          ]
+        : [];
+
   return (
     <div className="print-container rounded-xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 text-slate-900">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand-700 pb-4">
@@ -134,77 +152,187 @@ function PrintableSheet({
           <p className="text-base font-bold uppercase tracking-wide text-slate-900">
             {docHeading}
           </p>
-          <p className="font-mono text-xs text-slate-600 mt-0.5">{docNumber}</p>
+          <p className="font-mono text-xs text-slate-600 mt-0.5">
+            V.No: {docNumber}
+          </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
         <div className="space-y-1">
           <p className="text-xs uppercase tracking-wider text-slate-400">
-            {partyLabel}
+            {doc.docKind === "income" || doc.docKind === "expense" ? "Name" : partyLabel}
           </p>
           <p className="font-semibold text-slate-900">{partyValue}</p>
         </div>
         <div className="space-y-1 sm:text-right">
           <p className="text-xs uppercase tracking-wider text-slate-400">
-            Transaction Date
+            Date
           </p>
           <p className="font-semibold text-slate-900">{dateText}</p>
         </div>
       </div>
 
-      <table className="w-full text-sm border border-slate-200 border-collapse">
-        <thead className="bg-slate-50">
-          <tr>
-            <th scope="col" className="border border-slate-200 px-4 py-2.5 text-left font-semibold">
-              Particulars
-            </th>
-            <th scope="col" className="border border-slate-200 px-4 py-2.5 text-left font-semibold">
-              {doc.docKind === "employee_payment"
-                ? "Payment Month"
-                : doc.docKind === "purchase"
-                  ? "Qty × Unit Price"
-                  : "Category"}
-            </th>
-            <th scope="col" className="border border-slate-200 px-4 py-2.5 text-left font-semibold">
-              Method &amp; Account
-            </th>
-            <th scope="col" className="border border-slate-200 px-4 py-2.5 text-right font-semibold">
-              Amount
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className="border border-slate-200 px-4 py-3">
-              <p className="font-medium text-slate-900">
-                {doc.docKind === "employee_payment"
-                  ? doc.purpose
-                  : doc.docKind === "purchase"
-                    ? `${doc.itemName} (${doc.purchaseType === "asset" ? "Asset" : "Regular"})`
-                    : doc.title}
-              </p>
-              {doc.description ? (
-                <p className="text-xs text-slate-500 mt-1">{doc.description}</p>
+      {doc.docKind === "income" || doc.docKind === "expense" ? (
+        <div className="space-y-3">
+          <table className="w-full text-sm border border-slate-300 border-collapse">
+            <thead className="bg-slate-50">
+              <tr>
+                <th scope="col" className="border border-slate-300 px-3 py-2.5 text-left font-semibold w-28">
+                  Code
+                </th>
+                <th scope="col" className="border border-slate-300 px-4 py-2.5 text-left font-semibold">
+                  Particulars
+                </th>
+                <th scope="col" className="border border-slate-300 px-4 py-2.5 text-right font-semibold w-36">
+                  Dr
+                </th>
+                <th scope="col" className="border border-slate-300 px-4 py-2.5 text-right font-semibold w-36">
+                  Cr
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.docKind === "income" ? (
+                <tr className="bg-slate-50/40">
+                  <td className="border border-slate-300 px-3 py-2.5 font-mono text-xs text-slate-500">
+                    -
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 font-medium text-slate-800">
+                    {doc.accountName}{" "}
+                    <span className="text-xs font-normal text-slate-500">
+                      ({PAYMENT_METHOD_LABELS[doc.paymentMethod] || doc.paymentMethod})
+                    </span>
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                    {formatCurrency(doc.amount, currencySymbol)}
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 text-right text-slate-400">
+                    -
+                  </td>
+                </tr>
               ) : null}
-            </td>
-            <td className="border border-slate-200 px-4 py-3 text-slate-700">
-              {doc.docKind === "employee_payment"
-                ? formatMonthDisplay(doc.paymentMonth)
-                : doc.docKind === "purchase"
-                  ? `${doc.quantity} × ${formatCurrency(doc.unitPrice, currencySymbol)}`
-                  : doc.categoryName || "Uncategorized"}
-            </td>
-            <td className="border border-slate-200 px-4 py-3 text-slate-700">
-              <p>{PAYMENT_METHOD_LABELS[doc.paymentMethod] || doc.paymentMethod}</p>
-              <p className="text-xs text-slate-500">{doc.accountName}</p>
-            </td>
-            <td className="border border-slate-200 px-4 py-3 text-right font-bold tabular-nums text-slate-900">
-              {formatCurrency(totalAmount, currencySymbol)}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+
+              {voucherLines.map((line, idx) => (
+                <tr key={`${line.categoryCode}-${idx}`}>
+                  <td className="border border-slate-300 px-3 py-2.5 font-mono text-xs font-semibold text-brand-700">
+                    {line.categoryCode || "-"}
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 font-medium text-slate-900">
+                    {line.particulars}
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 text-right tabular-nums text-slate-900">
+                    {doc.docKind === "expense"
+                      ? formatCurrency(line.amount, currencySymbol)
+                      : "-"}
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 text-right tabular-nums text-slate-900">
+                    {doc.docKind === "income"
+                      ? formatCurrency(line.amount, currencySymbol)
+                      : "-"}
+                  </td>
+                </tr>
+              ))}
+
+              {doc.docKind === "expense" ? (
+                <tr className="bg-slate-50/40">
+                  <td className="border border-slate-300 px-3 py-2.5 font-mono text-xs text-slate-500">
+                    -
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 font-medium text-slate-800">
+                    {doc.accountName}{" "}
+                    <span className="text-xs font-normal text-slate-500">
+                      ({PAYMENT_METHOD_LABELS[doc.paymentMethod] || doc.paymentMethod})
+                    </span>
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 text-right text-slate-400">
+                    -
+                  </td>
+                  <td className="border border-slate-300 px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                    {formatCurrency(doc.amount, currencySymbol)}
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+            <tfoot className="bg-brand-50/60 font-bold">
+              <tr>
+                <td colSpan={2} className="border border-slate-300 px-4 py-2.5 text-right uppercase text-xs tracking-wider text-slate-700">
+                  In Total
+                </td>
+                <td className="border border-slate-300 px-4 py-2.5 text-right tabular-nums text-slate-900">
+                  {formatCurrency(doc.amount, currencySymbol)}
+                </td>
+                <td className="border border-slate-300 px-4 py-2.5 text-right tabular-nums text-slate-900">
+                  {formatCurrency(doc.amount, currencySymbol)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm">
+            <span className="font-semibold text-slate-700">In Word: </span>
+            <span className="italic text-slate-900">
+              {amountToWords(doc.amount)}
+            </span>
+          </div>
+          {doc.description ? (
+            <p className="text-xs text-slate-600">
+              <strong>Notes:</strong> {doc.description}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <table className="w-full text-sm border border-slate-200 border-collapse">
+          <thead className="bg-slate-50">
+            <tr>
+              <th scope="col" className="border border-slate-200 px-4 py-2.5 text-left font-semibold">
+                Particulars
+              </th>
+              <th scope="col" className="border border-slate-200 px-4 py-2.5 text-left font-semibold">
+                {doc.docKind === "employee_payment"
+                  ? "Payment Month"
+                  : "Qty × Unit Price"}
+              </th>
+              <th scope="col" className="border border-slate-200 px-4 py-2.5 text-left font-semibold">
+                Method &amp; Account
+              </th>
+              <th scope="col" className="border border-slate-200 px-4 py-2.5 text-right font-semibold">
+                Amount
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="border border-slate-200 px-4 py-3">
+                <p className="font-medium text-slate-900">
+                  {doc.docKind === "employee_payment"
+                    ? doc.purpose
+                    : doc.docKind === "purchase"
+                      ? `${doc.itemName} (${doc.purchaseType === "asset" ? "Asset" : "Regular"})`
+                      : ""}
+                </p>
+                {doc.description ? (
+                  <p className="text-xs text-slate-500 mt-1">{doc.description}</p>
+                ) : null}
+              </td>
+              <td className="border border-slate-200 px-4 py-3 text-slate-700">
+                {doc.docKind === "employee_payment"
+                  ? formatMonthDisplay(doc.paymentMonth)
+                  : doc.docKind === "purchase"
+                    ? `${doc.quantity} × ${formatCurrency(doc.unitPrice, currencySymbol)}`
+                    : "-"}
+              </td>
+              <td className="border border-slate-200 px-4 py-3 text-slate-700">
+                <p>{PAYMENT_METHOD_LABELS[doc.paymentMethod] || doc.paymentMethod}</p>
+                <p className="text-xs text-slate-500">{doc.accountName}</p>
+              </td>
+              <td className="border border-slate-200 px-4 py-3 text-right font-bold tabular-nums text-slate-900">
+                {formatCurrency(totalAmount, currencySymbol)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      )}
 
       <div className="flex justify-end pt-8 text-center text-xs text-slate-600">
         <div className="w-60">
@@ -285,7 +413,9 @@ export function VoucherPreviewModal({
         paymentMethod: current.paymentMethod,
         accountName: current.accountName,
         categoryName: current.categoryName,
+        categoryCode: current.categoryCode,
         partyName: current.partyName,
+        lineItems: current.lineItems,
         currencySymbol,
       });
     } else if (current.docKind === "employee_payment") {

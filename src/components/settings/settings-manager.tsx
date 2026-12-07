@@ -38,6 +38,7 @@ interface SettingsData {
 
 interface CategoryItem {
   id: string;
+  code?: string | null;
   name: string;
   type: "income" | "expense" | "purchase";
   color: string;
@@ -90,6 +91,7 @@ export function SettingsManager({
   const [testingSmtp, setTestingSmtp] = React.useState(false);
 
   // New / Edit Category
+  const [catCode, setCatCode] = React.useState("");
   const [catName, setCatName] = React.useState("");
   const [catType, setCatType] = React.useState<"income" | "expense" | "purchase">("expense");
   const [catColor, setCatColor] = React.useState("#950d4d");
@@ -185,6 +187,7 @@ export function SettingsManager({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          code: catCode.trim() || null,
           name: catName,
           type: catType,
           color: catColor,
@@ -197,6 +200,7 @@ export function SettingsManager({
       }
       toast.success(`Category "${catName}" added`);
       setCategories((prev) => [...prev, json.category]);
+      setCatCode("");
       setCatName("");
     } finally {
       setSavingCat(false);
@@ -263,6 +267,7 @@ export function SettingsManager({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          code: editingCat.code?.trim() || null,
           name: editingCat.name,
           type: editingCat.type,
           color: editingCat.color,
@@ -365,7 +370,7 @@ export function SettingsManager({
             <form onSubmit={handleSaveSettings} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <Label htmlFor="s-name" required>Company Name</Label>
+                  <Label htmlFor="s-name" step={1} required>Company Name</Label>
                   <Input
                     id="s-name"
                     required
@@ -376,7 +381,7 @@ export function SettingsManager({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <Label htmlFor="s-tag">Tagline</Label>
+                  <Label htmlFor="s-tag" step={2}>Tagline</Label>
                   <Input
                     id="s-tag"
                     value={settings.tagline}
@@ -386,7 +391,7 @@ export function SettingsManager({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="s-sym" required>Currency Symbol</Label>
+                  <Label htmlFor="s-sym" step={3} required>Currency Symbol</Label>
                   <Input
                     id="s-sym"
                     required
@@ -397,7 +402,7 @@ export function SettingsManager({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="s-code" required>Currency Code</Label>
+                  <Label htmlFor="s-code" step={4} required>Currency Code</Label>
                   <Input
                     id="s-code"
                     required
@@ -408,7 +413,7 @@ export function SettingsManager({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="s-email">Contact Email</Label>
+                  <Label htmlFor="s-email" step={5}>Contact Email</Label>
                   <Input
                     id="s-email"
                     type="email"
@@ -419,7 +424,7 @@ export function SettingsManager({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="s-phone">Phone</Label>
+                  <Label htmlFor="s-phone" step={6}>Phone</Label>
                   <Input
                     id="s-phone"
                     value={settings.phone || ""}
@@ -429,7 +434,7 @@ export function SettingsManager({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <Label htmlFor="s-addr">Office Address</Label>
+                  <Label htmlFor="s-addr" step={7}>Office Address</Label>
                   <Textarea
                     id="s-addr"
                     value={settings.address || ""}
@@ -506,7 +511,7 @@ export function SettingsManager({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2">
-                    <Label htmlFor="smtp-user">Gmail / SMTP Email</Label>
+                    <Label htmlFor="smtp-user" step={1}>Gmail / SMTP Email</Label>
                     <Input
                       id="smtp-user"
                       type="email"
@@ -518,7 +523,7 @@ export function SettingsManager({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <Label htmlFor="smtp-pass">
+                    <Label htmlFor="smtp-pass" step={2}>
                       Gmail App Password{" "}
                       {settings.hasSmtpPass ? (
                         <span className="text-xs font-normal text-emerald-700">
@@ -557,7 +562,7 @@ export function SettingsManager({
                     </div>
                   </div>
                   <div className="sm:col-span-2">
-                    <Label htmlFor="smtp-from-name">Sender Display Name</Label>
+                    <Label htmlFor="smtp-from-name" step={3}>Sender Display Name</Label>
                     <Input
                       id="smtp-from-name"
                       placeholder="Mentorship Finance"
@@ -568,7 +573,7 @@ export function SettingsManager({
                     />
                   </div>
                   <div>
-                    <Label htmlFor="smtp-host">SMTP Host</Label>
+                    <Label htmlFor="smtp-host" step={4}>SMTP Host</Label>
                     <Input
                       id="smtp-host"
                       placeholder="smtp.gmail.com"
@@ -579,7 +584,7 @@ export function SettingsManager({
                     />
                   </div>
                   <div>
-                    <Label htmlFor="smtp-port">SMTP Port</Label>
+                    <Label htmlFor="smtp-port" step={5}>SMTP Port</Label>
                     <Input
                       id="smtp-port"
                       type="number"
@@ -647,7 +652,7 @@ export function SettingsManager({
             <CardContent>
               <form onSubmit={handleChangePassword} className="space-y-4">
                 <div>
-                  <Label htmlFor="pwd-cur" required>Current Password</Label>
+                  <Label htmlFor="pwd-cur" step={1} required>Current Password</Label>
                   <Input
                     id="pwd-cur"
                     type="password"
@@ -658,7 +663,7 @@ export function SettingsManager({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="pwd-new" required>New Password (min 8 chars)</Label>
+                  <Label htmlFor="pwd-new" step={2} required>New Password (min 8 chars)</Label>
                   <Input
                     id="pwd-new"
                     type="password"
@@ -689,8 +694,17 @@ export function SettingsManager({
             </CardHeader>
             <CardContent className="space-y-4">
               <form onSubmit={handleAddCategory} className="flex flex-wrap gap-2 items-end">
+                <div className="w-24">
+                  <Label htmlFor="cat-code" step={1} className="text-xs">Code</Label>
+                  <Input
+                    id="cat-code"
+                    placeholder="3015"
+                    value={catCode}
+                    onChange={(e) => setCatCode(e.target.value)}
+                  />
+                </div>
                 <div className="flex-1 min-w-[140px]">
-                  <Label htmlFor="cat-name" className="text-xs">Name</Label>
+                  <Label htmlFor="cat-name" step={2} className="text-xs">Name</Label>
                   <Input
                     id="cat-name"
                     required
@@ -700,7 +714,7 @@ export function SettingsManager({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="cat-type" className="text-xs">Type</Label>
+                  <Label htmlFor="cat-type" step={3} className="text-xs">Type</Label>
                   <Select
                     id="cat-type"
                     value={catType}
@@ -714,7 +728,7 @@ export function SettingsManager({
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="cat-color" className="text-xs">Color</Label>
+                  <Label htmlFor="cat-color" step={4} className="text-xs">Color</Label>
                   <Input
                     id="cat-color"
                     type="color"
@@ -740,6 +754,11 @@ export function SettingsManager({
                       style={{ backgroundColor: c.color }}
                       aria-hidden="true"
                     />
+                    {c.code ? (
+                      <span className="font-mono font-semibold text-brand-700">
+                        {c.code}
+                      </span>
+                    ) : null}
                     {c.name}
                     <span className="text-[10px] uppercase text-slate-400">
                       ({c.type === "income" ? "credit" : c.type === "expense" ? "debit" : c.type})
@@ -788,7 +807,7 @@ export function SettingsManager({
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end rounded-lg bg-slate-50 p-4 border border-slate-200"
             >
               <div>
-                <Label htmlFor="u-name" className="text-xs">Full Name</Label>
+                <Label htmlFor="u-name" step={1} className="text-xs">Full Name</Label>
                 <Input
                   id="u-name"
                   required
@@ -797,7 +816,7 @@ export function SettingsManager({
                 />
               </div>
               <div>
-                <Label htmlFor="u-email" className="text-xs">Email</Label>
+                <Label htmlFor="u-email" step={2} className="text-xs">Email</Label>
                 <Input
                   id="u-email"
                   type="email"
@@ -807,7 +826,7 @@ export function SettingsManager({
                 />
               </div>
               <div>
-                <Label htmlFor="u-pwd" className="text-xs">Password</Label>
+                <Label htmlFor="u-pwd" step={3} className="text-xs">Password</Label>
                 <Input
                   id="u-pwd"
                   type="password"
@@ -957,16 +976,29 @@ export function SettingsManager({
       >
         {editingCat ? (
           <form onSubmit={handleUpdateCategory} className="space-y-4">
-            <div>
-              <Label htmlFor="ec-name" required>Category Name</Label>
-              <Input
-                id="ec-name"
-                required
-                value={editingCat.name}
-                onChange={(e) =>
-                  setEditingCat({ ...editingCat, name: e.target.value })
-                }
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <Label htmlFor="ec-code">Code</Label>
+                <Input
+                  id="ec-code"
+                  placeholder="3001"
+                  value={editingCat.code || ""}
+                  onChange={(e) =>
+                    setEditingCat({ ...editingCat, code: e.target.value })
+                  }
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor="ec-name" required>Category Name</Label>
+                <Input
+                  id="ec-name"
+                  required
+                  value={editingCat.name}
+                  onChange={(e) =>
+                    setEditingCat({ ...editingCat, name: e.target.value })
+                  }
+                />
+              </div>
             </div>
             <div>
               <Label htmlFor="ec-color">Color</Label>

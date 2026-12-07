@@ -2,7 +2,8 @@
 
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { formatCurrency } from "@/lib/money";
+import { amountToWords, formatCurrency } from "@/lib/money";
+import type { TransactionLineItem } from "@/entities/Transaction";
 import {
   formatDateDisplay,
   formatMonthDisplay,
@@ -106,7 +107,9 @@ export interface VoucherData {
   paymentMethod: string;
   accountName: string;
   categoryName?: string | null;
+  categoryCode?: string | null;
   partyName?: string | null;
+  lineItems?: TransactionLineItem[] | null;
   currencySymbol?: string;
 }
 
@@ -115,7 +118,7 @@ export function downloadTransactionVoucherPdf(v: VoucherData) {
   const sym = v.currencySymbol || "BDT ";
   const pdfSym = sym === "৳" ? "BDT " : sym;
 
-  const docTitle = v.kind === "income" ? "Credit Receipt" : "Debit Payment Voucher";
+  const docTitle = v.kind === "income" ? "C.V (Invoice)" : "D.V (Invoice)";
   addBrandingHeader(
     doc,
     docTitle,
@@ -123,28 +126,101 @@ export function downloadTransactionVoucherPdf(v: VoucherData) {
     formatDateDisplay(v.transactionDate)
   );
 
+  // Meta bar: Name & V.No / Method
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Name: ${v.partyName || "-"}`, 14, 54);
+  doc.setFont("helvetica", "normal");
+  doc.text(`V.No: ${v.referenceNumber}`, 196, 54, { align: "right" });
+
+  const items: TransactionLineItem[] =
+    v.lineItems && v.lineItems.length > 0
+      ? v.lineItems
+      : [
+          {
+            categoryId: null,
+            categoryCode: v.categoryCode || "",
+            particulars: v.title,
+            amount: v.amount,
+          },
+        ];
+
+  const accountRowLabel = `${v.accountName} (${PAYMENT_METHOD_LABELS[v.paymentMethod] || v.paymentMethod})`;
+  const bodyRows: Array<Array<string>> = [];
+
+  if (v.kind === "income") {
+    bodyRows.push(["-", accountRowLabel, formatCurrency(v.amount, pdfSym), ""]);
+    for (const item of items) {
+      bodyRows.push([
+        item.categoryCode || "-",
+        item.particulars,
+        "",
+        formatCurrency(item.amount, pdfSym),
+      ]);
+    }
+  } else {
+    for (const item of items) {
+      bodyRows.push([
+        item.categoryCode || "-",
+        item.particulars,
+        formatCurrency(item.amount, pdfSym),
+        "",
+      ]);
+    }
+    bodyRows.push(["-", accountRowLabel, "", formatCurrency(v.amount, pdfSym)]);
+  }
+
   autoTable(doc, {
-    startY: 54,
+    startY: 59,
     theme: "grid",
-    headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
-    styles: { fontSize: 10, cellPadding: 4 },
-    head: [["Field", "Details"]],
-    body: [
-      ["Document Number", v.referenceNumber],
-      ["Transaction Date", formatDateDisplay(v.transactionDate)],
-      [v.kind === "income" ? "Received From" : "Paid To / Vendor", v.partyName || "-"],
-      ["Title", v.title],
-      ["Category", v.categoryName || "Uncategorized"],
-      ["Payment Method", PAYMENT_METHOD_LABELS[v.paymentMethod] || v.paymentMethod],
-      [v.kind === "income" ? "Deposited Account" : "Paid From Account", v.accountName],
-      ["Description / Purpose", v.description || "-"],
-      ["Total Amount", formatCurrency(v.amount, pdfSym)],
+    headStyles: {
+      fillColor: BRAND_COLOR_RGB,
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+    },
+    footStyles: {
+      fillColor: [253, 242, 247],
+      textColor: [15, 23, 42],
+      fontStyle: "bold",
+    },
+    styles: { fontSize: 10, cellPadding: 3.5 },
+    columnStyles: {
+      0: { cellWidth: 26 },
+      2: { halign: "right", cellWidth: 36 },
+      3: { halign: "right", cellWidth: 36 },
+    },
+    head: [["Code", "Particulars", "Dr", "Cr"]],
+    body: bodyRows,
+    foot: [
+      [
+        "",
+        "In Total",
+        formatCurrency(v.amount, pdfSym),
+        formatCurrency(v.amount, pdfSym),
+      ],
     ],
   });
 
-  const finalY = (doc as unknown as { lastAutoTable?: { finalY?: number } })
-    .lastAutoTable?.finalY ?? 150;
-  addSignatureFooter(doc, finalY);
+  const finalY =
+    (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
+      ?.finalY ?? 150;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+  doc.text("In Word:", 14, finalY + 9);
+  doc.setFont("helvetica", "italic");
+  doc.text(amountToWords(v.amount), 31, finalY + 9);
+
+  if (v.description) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Notes: ${v.description}`, 14, finalY + 15, { maxWidth: 182 });
+  }
+
+  addSignatureFooter(doc, finalY + 12);
   doc.save(`${v.referenceNumber}.pdf`);
 }
 
