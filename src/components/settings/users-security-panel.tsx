@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -63,14 +62,11 @@ export function UsersSecurityPanel({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 items-start">
       {/* Users Management */}
       <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
             <UserPlus className="h-4 w-4 text-brand-700" aria-hidden="true" />
-            Users &amp; Role Access ({users.length})
+            Users ({users.length})
           </CardTitle>
-          <CardDescription>
-            Manage team access levels (Admin, Accountant, Viewer)
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {currentUserRole === "admin" ? (
@@ -225,14 +221,11 @@ export function UsersSecurityPanel({
 
       {/* Change Password */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
             <Shield className="h-4 w-4 text-brand-700" aria-hidden="true" />
             Change Password
           </CardTitle>
-          <CardDescription>
-            Update your personal sign-in credentials
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onChangePassword} className="space-y-4">

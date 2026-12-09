@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -42,16 +41,11 @@ export function AuditTrailPanel({
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <CardTitle className="flex items-center gap-2">
-            <History className="h-4 w-4 text-brand-700" aria-hidden="true" />
-            Recent System Audit Trail ({filtered.length})
-          </CardTitle>
-          <CardDescription>
-            Immutable log of financial creations, edits, transfers, asset audits, backups, and sign-ins
-          </CardDescription>
-        </div>
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-3">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <History className="h-4 w-4 text-brand-700" aria-hidden="true" />
+          Audit Trail ({filtered.length})
+        </CardTitle>
 
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-56">

@@ -4,6 +4,7 @@ import {
   Column,
   UpdateDateColumn,
 } from "typeorm";
+import type { CourierConfigsMap, CourierProviderId } from "@/lib/courier/types";
 
 @Entity({ name: "company_settings" })
 export class CompanySetting {
@@ -63,6 +64,15 @@ export class CompanySetting {
 
   @Column({ name: "last_backup_at", type: "timestamptz", nullable: true })
   lastBackupAt: Date | null;
+
+  @Column({ name: "active_courier_provider", type: "varchar", length: 40, default: "steadfast" })
+  activeCourierProvider: CourierProviderId;
+
+  @Column({ name: "auto_dispatch_on_scan", type: "boolean", default: true })
+  autoDispatchOnScan: boolean;
+
+  @Column({ name: "courier_configs", type: "jsonb", nullable: true })
+  courierConfigs: CourierConfigsMap | null;
 
   @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;

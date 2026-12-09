@@ -17,6 +17,7 @@ describe("AI Accounting Knowledge Base", () => {
       "/payments",
       "/purchases",
       "/assets",
+      "/books-dispatch",
       "/reports",
       "/settings",
     ];
@@ -26,7 +27,7 @@ describe("AI Accounting Knowledge Base", () => {
       expect(mod.formGuideBn.length).toBeGreaterThan(20);
       expect(mod.tableFilterGuideBn.length).toBeGreaterThan(20);
     }
-    expect(MODULE_KNOWLEDGE.length).toBe(10);
+    expect(MODULE_KNOWLEDGE.length).toBe(11);
   });
 
   it("answers Bengali form-filling and table-filtering questions contextually", () => {
@@ -72,5 +73,53 @@ describe("AI Accounting Knowledge Base", () => {
     });
     expect(banglishMail.answer).toContain("Gmail SMTP");
     expect(banglishMail.answer).toContain("PDF");
+
+    const posScanGuide = generateSmartAssistantReply({
+      question: "POS scanner diye boi scan korle kivabe courier hobe?",
+      pathname: "/books-dispatch",
+    });
+    expect(posScanGuide.moduleTitle).toContain("Books & Dispatch");
+    expect(posScanGuide.answer).toContain("POS Scan Station");
+    expect(posScanGuide.answer).toContain("Steadfast");
+
+    const bookPicGuide = generateSmartAssistantReply({
+      question: "book picture kivabe add korbo?",
+      pathname: "/dashboard",
+    });
+    expect(bookPicGuide.answer).toContain("Book Cover Picture");
+
+    const courierSetupGuide = generateSmartAssistantReply({
+      question: "Steadfast ar Pathao courier API kivabe set korbo?",
+      pathname: "/dashboard",
+    });
+    expect(courierSetupGuide.answer).toContain("Courier APIs");
+    expect(courierSetupGuide.answer).toContain("Paperfly");
+
+    const liveDispatchReply = generateSmartAssistantReply({
+      question: "বইয়ের স্টক ও ডেলিভারি স্ট্যাটাস দেখাও",
+      pathname: "/books-dispatch",
+      liveContext: {
+        companyName: "Mentorship Finance",
+        currencySymbol: "৳",
+        preventNegativeBalance: true,
+        smtpConfigured: true,
+        smtpUser: "nexoviasoftinfo@gmail.com",
+        activeAccountCount: 1,
+        accounts: [],
+        employeeCount: 2,
+        totalCashAndBankBalance: "5000.00",
+        activeCourierProvider: "steadfast",
+        courierConfigured: true,
+        autoDispatchOnScan: true,
+        bookCount: 4,
+        totalAvailableBookStock: 25,
+        pendingStudentsCount: 12,
+        totalDeliveriesCount: 8,
+        failedDeliveriesCount: 0,
+      },
+    });
+    expect(liveDispatchReply.answer).toContain("STEADFAST");
+    expect(liveDispatchReply.answer).toContain("25");
+    expect(liveDispatchReply.answer).toContain("12");
   });
 });

@@ -9,6 +9,7 @@ import {
   Mail,
   Shield,
   Tag,
+  Truck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,7 @@ import { Input, Label } from "@/components/ui/form-controls";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { AuditTrailPanel } from "./audit-trail-panel";
 import { CategoriesSettingsPanel } from "./categories-settings-panel";
+import { CourierSettingsPanel } from "./courier-settings-panel";
 import { EmailBackupPanel } from "./email-backup-panel";
 import { GeneralSettingsPanel } from "./general-settings-panel";
 import type {
@@ -27,9 +29,16 @@ import type {
   SettingsData,
   UserItem,
 } from "./settings-types";
+import type { CourierConfigsMap, CourierProviderId } from "@/lib/courier/types";
 import { UsersSecurityPanel } from "./users-security-panel";
 
-type SettingsTabId = "general" | "categories" | "email-backup" | "users" | "audit";
+type SettingsTabId =
+  | "general"
+  | "couriers"
+  | "categories"
+  | "email-backup"
+  | "users"
+  | "audit";
 
 export function SettingsManager({
   initialSettings,
@@ -56,6 +65,8 @@ export function SettingsManager({
   const [categories, setCategories] = React.useState(initialCategories);
   const [users, setUsers] = React.useState(initialUsers);
   const [savingSettings, setSavingSettings] = React.useState(false);
+  const [savingCourier, setSavingCourier] = React.useState(false);
+  const [testingCourier, setTestingCourier] = React.useState(false);
   const [savingSmtp, setSavingSmtp] = React.useState(false);
   const [savingBackup, setSavingBackup] = React.useState(false);
   const [runningBackup, setRunningBackup] = React.useState(false);
@@ -97,6 +108,7 @@ export function SettingsManager({
     count?: number;
   }> = [
     { id: "general", label: "Company & Accounting", icon: Building2 },
+    { id: "couriers", label: "Courier APIs", icon: Truck },
     {
       id: "categories",
       label: "Categories",
@@ -156,10 +168,12 @@ export function SettingsManager({
   ) {
     setBusy(true);
     try {
+      const generalPayload = { ...settings };
+      delete generalPayload.courierConfigs;
       const res = await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify(generalPayload),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -171,6 +185,59 @@ export function SettingsManager({
       router.refresh();
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleSaveCourier(payload: {
+    activeCourierProvider: CourierProviderId;
+    autoDispatchOnScan: boolean;
+    courierConfigs: CourierConfigsMap;
+  }) {
+    setSavingCourier(true);
+    try {
+      const baseSettings = { ...settings };
+      delete baseSettings.courierConfigs;
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...baseSettings,
+          activeCourierProvider: payload.activeCourierProvider,
+          autoDispatchOnScan: payload.autoDispatchOnScan,
+          courierConfigs: payload.courierConfigs,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Failed to save courier settings");
+        return;
+      }
+      if (json.settings) setSettings(json.settings);
+      toast.success(
+        `Courier settings saved (Active: ${payload.activeCourierProvider.toUpperCase()})`
+      );
+      router.refresh();
+    } finally {
+      setSavingCourier(false);
+    }
+  }
+
+  async function handleTestCourier(provider: CourierProviderId) {
+    setTestingCourier(true);
+    try {
+      const res = await fetch("/api/settings/test-courier", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        toast.error(json.message || json.error || "Courier test failed");
+        return;
+      }
+      toast.success(json.message);
+    } finally {
+      setTestingCourier(false);
     }
   }
 
@@ -406,11 +473,8 @@ export function SettingsManager({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Settings &amp; Administration
+          Settings
         </h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Organized workspace for company preferences, categories, email &amp; backups, team access, and system audit logs.
-        </p>
       </div>
 
       {/* Quick Status Strip */}
@@ -423,15 +487,13 @@ export function SettingsManager({
           <Card className="h-full transition-colors group-hover:border-brand-300">
             <CardContent className="p-4 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">Organization</p>
+                <p className="text-xs font-medium text-slate-500">Company</p>
                 <p className="mt-1 truncate text-sm font-bold text-slate-900">
                   {settings.companyName}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
                   {settings.currencySymbol} {settings.currencyCode} &middot;{" "}
-                  {settings.preventNegativeBalance
-                    ? "Negative balance blocked"
-                    : "Overdraft allowed"}
+                  {settings.preventNegativeBalance ? "Safe balance" : "Overdraft OK"}
                 </p>
               </div>
               <Building2 className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
@@ -447,14 +509,14 @@ export function SettingsManager({
           <Card className="h-full transition-colors group-hover:border-brand-300">
             <CardContent className="p-4 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">Invoice Email (SMTP)</p>
+                <p className="text-xs font-medium text-slate-500">Email (SMTP)</p>
                 <div className="mt-1 flex items-center gap-1.5">
                   <Badge variant={smtpConfigured ? "income" : "warning"}>
-                    {smtpConfigured ? "Configured" : "Needs Setup"}
+                    {smtpConfigured ? "Ready" : "Setup Needed"}
                   </Badge>
                 </div>
                 <p className="mt-1 truncate text-xs text-slate-500">
-                  {settings.smtpUser || "No Gmail sender set"}
+                  {settings.smtpUser || "Not configured"}
                 </p>
               </div>
               <Mail className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
@@ -470,7 +532,7 @@ export function SettingsManager({
           <Card className="h-full transition-colors group-hover:border-brand-300">
             <CardContent className="p-4 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">Daily Backup</p>
+                <p className="text-xs font-medium text-slate-500">Backup</p>
                 <div className="mt-1 flex items-center gap-1.5">
                   <Badge
                     variant={(settings.backupEnabled ?? true) ? "income" : "default"}
@@ -480,11 +542,11 @@ export function SettingsManager({
                 </div>
                 <p className="mt-1 truncate text-xs text-slate-500">
                   {settings.lastBackupAt
-                    ? `Last: ${new Intl.DateTimeFormat("en-GB", {
+                    ? new Intl.DateTimeFormat("en-GB", {
                         timeZone: "Asia/Dhaka",
                         dateStyle: "medium",
-                      }).format(new Date(settings.lastBackupAt))}`
-                    : "No backup run yet"}
+                      }).format(new Date(settings.lastBackupAt))
+                    : "Pending"}
                 </p>
               </div>
               <Database className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
@@ -500,14 +562,12 @@ export function SettingsManager({
           <Card className="h-full transition-colors group-hover:border-brand-300">
             <CardContent className="p-4 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">
-                  Categories &amp; Team
-                </p>
+                <p className="text-xs font-medium text-slate-500">Directory</p>
                 <p className="mt-1 text-sm font-bold text-slate-900">
                   {categories.length} Categories &middot; {users.length} Users
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {initialAuditLogs.length} recent audit events
+                  {initialAuditLogs.length} audit logs
                 </p>
               </div>
               <Tag className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
@@ -583,6 +643,20 @@ export function SettingsManager({
               setSavingSettings
             );
           }}
+        />
+      </div>
+
+      <div
+        role="tabpanel"
+        aria-labelledby={`${baseId}-tab-couriers`}
+        hidden={activeTab !== "couriers"}
+      >
+        <CourierSettingsPanel
+          settings={settings}
+          savingCourier={savingCourier}
+          testingCourier={testingCourier}
+          onSaveCourier={handleSaveCourier}
+          onTestCourier={handleTestCourier}
         />
       </div>
 

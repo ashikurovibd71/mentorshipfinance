@@ -10,7 +10,8 @@ export type AttachmentEntityType =
   | "transaction"
   | "purchase"
   | "employee_payment"
-  | "asset";
+  | "asset"
+  | "book";
 
 export type AttachmentStorageProvider = "imgbb" | "database";
 

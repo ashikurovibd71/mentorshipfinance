@@ -13,6 +13,10 @@ import {
   Attachment,
   AuditLog,
   CompanySetting,
+  Book,
+  BookScanLog,
+  Student,
+  Delivery,
 } from "@/entities";
 import { InitialSchema1733500000000 } from "./migrations/1733500000000-InitialSchema";
 import { AddAttachmentExternalUrl1733510000000 } from "./migrations/1733510000000-AddAttachmentExternalUrl";
@@ -22,6 +26,11 @@ import { AddCategoryCodesAndLineItems1733540000000 } from "./migrations/17335400
 import { AddPerformanceIndexes1733550000000 } from "./migrations/1733550000000-AddPerformanceIndexes";
 import { AddBackupSettings1733560000000 } from "./migrations/1733560000000-AddBackupSettings";
 import { AddAssetAssignmentsAndAudits1733570000000 } from "./migrations/1733570000000-AddAssetAssignmentsAndAudits";
+import { AddBooksStudentsAndDeliveries1733580000000 } from "./migrations/1733580000000-AddBooksStudentsAndDeliveries";
+import { AddBookImageUrl1733590000000 } from "./migrations/1733590000000-AddBookImageUrl";
+import { AddStudentEmail1733600000000 } from "./migrations/1733600000000-AddStudentEmail";
+import { AddBookAuthor1733610000000 } from "./migrations/1733610000000-AddBookAuthor";
+import { AddDeliveryIncomePosting1733620000000 } from "./migrations/1733620000000-AddDeliveryIncomePosting";
 
 const ENTITY_NAME_MAP: ReadonlyArray<[abstract new (...args: never[]) => unknown, string]> = [
   [User, "User"],
@@ -36,6 +45,10 @@ const ENTITY_NAME_MAP: ReadonlyArray<[abstract new (...args: never[]) => unknown
   [Attachment, "Attachment"],
   [AuditLog, "AuditLog"],
   [CompanySetting, "CompanySetting"],
+  [Book, "Book"],
+  [BookScanLog, "BookScanLog"],
+  [Student, "Student"],
+  [Delivery, "Delivery"],
 ];
 
 /**
@@ -58,9 +71,27 @@ function restoreCanonicalEntityNames() {
 
 const entities = ENTITY_NAME_MAP.map(([EntityClass]) => EntityClass);
 
+function normalizeDatabaseUrl(rawUrl?: string): string | undefined {
+  if (!rawUrl) return rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    const sslmode = parsed.searchParams.get("sslmode");
+    if (
+      sslmode &&
+      ["prefer", "require", "verify-ca"].includes(sslmode.toLowerCase()) &&
+      !parsed.searchParams.has("uselibpqcompat")
+    ) {
+      parsed.searchParams.set("sslmode", "verify-full");
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 function createDataSource(): DataSource {
   restoreCanonicalEntityNames();
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = normalizeDatabaseUrl(process.env.DATABASE_URL);
   const isLocal =
     !databaseUrl ||
     databaseUrl.includes("localhost") ||
@@ -82,6 +113,11 @@ function createDataSource(): DataSource {
       AddPerformanceIndexes1733550000000,
       AddBackupSettings1733560000000,
       AddAssetAssignmentsAndAudits1733570000000,
+      AddBooksStudentsAndDeliveries1733580000000,
+      AddBookImageUrl1733590000000,
+      AddStudentEmail1733600000000,
+      AddBookAuthor1733610000000,
+      AddDeliveryIncomePosting1733620000000,
     ],
     extra: {
       max: 10,
@@ -93,7 +129,7 @@ function createDataSource(): DataSource {
   });
 }
 
-const SCHEMA_VERSION = "2026-12-08-asset-audit-v9";
+const SCHEMA_VERSION = "2026-12-09-delivery-income-v14";
 
 const globalForDb = globalThis as unknown as {
   __mentorshipDataSource?: DataSource;

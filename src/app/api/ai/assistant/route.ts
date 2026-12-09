@@ -3,6 +3,12 @@ import { z } from "zod";
 import { requireApiSession } from "@/lib/auth/session";
 import { listAccounts } from "@/services/account.service";
 import { listEmployees } from "@/services/employee.service";
+import {
+  listBooks,
+  listDeliveries,
+  listStudents,
+} from "@/services/book-dispatch.service";
+import { isCourierConfigured } from "@/lib/courier/providers";
 import { getCompanySettings } from "@/services/settings.service";
 import { sumMoney } from "@/lib/money";
 import { handleApiError } from "@/services/errors";
@@ -44,7 +50,7 @@ async function tryGeminiAnswer({
     `ALWAYS reply in clear, friendly, natural Bengali (বাংলা ভাষা), even if the user writes in Banglish or English, mentioning exact UI button/field labels alongside Bengali explanations using bullet points or numbered steps.`,
     `Do NOT ask follow-up questions back to the user — give complete, self-contained answers.`,
     `Current page the user is viewing: ${currentMod.title} (${pathname}).`,
-    `Live Workspace Status: Active accounts=${liveContext.activeAccountCount} (${liveContext.accounts.map((a) => `${a.name}: ${liveContext.currencySymbol}${a.currentBalance}`).join(", ")}), Total Balance=${liveContext.currencySymbol}${liveContext.totalCashAndBankBalance}, Teachers/Staff=${liveContext.employeeCount}, Negative Balance Guard=${liveContext.preventNegativeBalance ? "ON" : "OFF"}, Gmail SMTP=${liveContext.smtpConfigured ? `Configured (${liveContext.smtpUser})` : "Not Configured"}.`,
+    `Live Workspace Status: Active accounts=${liveContext.activeAccountCount} (${liveContext.accounts.map((a) => `${a.name}: ${liveContext.currencySymbol}${a.currentBalance}`).join(", ")}), Total Balance=${liveContext.currencySymbol}${liveContext.totalCashAndBankBalance}, Teachers/Staff=${liveContext.employeeCount}, Negative Balance Guard=${liveContext.preventNegativeBalance ? "ON" : "OFF"}, Gmail SMTP=${liveContext.smtpConfigured ? `Configured (${liveContext.smtpUser})` : "Not Configured"}, Active Courier=${liveContext.activeCourierProvider || "steadfast"} (${liveContext.courierConfigured ? "Configured" : "Needs API Key"}), Auto-Dispatch on Scan=${liveContext.autoDispatchOnScan ? "ON" : "OFF"}, Books=${liveContext.bookCount ?? 0} (Available Stock=${liveContext.totalAvailableBookStock ?? 0}), Pending Students=${liveContext.pendingStudentsCount ?? 0}, Deliveries=${liveContext.totalDeliveriesCount ?? 0} (API Failed=${liveContext.failedDeliveriesCount ?? 0}).`,
     `Exact Application Guide:\n${knowledgeSummary}`,
     `Fallback Baseline Guide:\n${fallbackAnswer}`,
   ].join("\n\n");
@@ -89,13 +95,18 @@ export async function POST(request: Request) {
     const body = await request.json();
     const input = assistantRequestSchema.parse(body);
 
-    const [accounts, employees, settings] = await Promise.all([
-      listAccounts(),
-      listEmployees({ status: "active" }),
-      getCompanySettings(),
-    ]);
+    const [accounts, employees, settings, books, students, deliveries] =
+      await Promise.all([
+        listAccounts(),
+        listEmployees({ status: "active" }),
+        getCompanySettings(),
+        listBooks().catch(() => []),
+        listStudents().catch(() => []),
+        listDeliveries().catch(() => []),
+      ]);
 
     const activeAccounts = accounts.filter((a) => a.isActive);
+    const activeProvider = settings.activeCourierProvider || "steadfast";
     const liveContext: LiveFinanceContext = {
       companyName: settings.companyName || "Mentorship Finance",
       currencySymbol: settings.currencySymbol || "৳",
@@ -116,6 +127,24 @@ export async function POST(request: Request) {
       totalCashAndBankBalance: sumMoney(
         activeAccounts.map((a) => a.currentBalance)
       ),
+      activeCourierProvider: activeProvider,
+      courierConfigured: isCourierConfigured(
+        activeProvider,
+        settings.courierConfigs
+      ),
+      autoDispatchOnScan: settings.autoDispatchOnScan ?? true,
+      bookCount: books.length,
+      totalAvailableBookStock: books.reduce(
+        (sum, b) => sum + (b.availableStock || 0),
+        0
+      ),
+      pendingStudentsCount: students.filter(
+        (s) => s.dispatchStatus === "pending"
+      ).length,
+      totalDeliveriesCount: deliveries.length,
+      failedDeliveriesCount: deliveries.filter(
+        (d) => d.courierStatus === "api_failed"
+      ).length,
     };
 
     const reply = generateSmartAssistantReply({

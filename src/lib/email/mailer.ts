@@ -7,7 +7,15 @@ import {
   formatMonthDisplay,
   PAYMENT_METHOD_LABELS,
 } from "@/lib/utils";
-import { generateEmployeePaymentInvoicePdfBuffer } from "@/lib/pdf/invoice-buffer";
+import {
+  generateDeliveryInvoicePdfBuffer,
+  generateEmployeePaymentInvoicePdfBuffer,
+} from "@/lib/pdf/invoice-buffer";
+import {
+  buildCourierTrackingUrl,
+  getCourierDisplayName,
+} from "@/lib/courier/tracking-url";
+import type { CourierProviderId } from "@/lib/courier/types";
 import { BRAND_COLOR_HEX, BRAND_LOGO_BASE64 } from "@/lib/pdf/logo-data";
 
 export interface ResolvedSmtpConfig {
@@ -544,6 +552,250 @@ export async function sendDatabaseBackupEmail({
   return {
     sent: true,
     recipient: recipientAddress,
+    messageId: info.messageId,
+  };
+}
+
+export async function sendStudentDeliveryNotificationEmail({
+  studentEmail,
+  studentName,
+  invoiceNo,
+  courierProvider,
+  courierStatus,
+  trackingCode,
+  consignmentId,
+  bookTitle,
+  bookLabel,
+  scannedBarcode,
+  recipientPhone,
+  recipientAddress,
+  codAmount,
+  dispatchedAt,
+  settings,
+  force = false,
+}: {
+  studentEmail?: string | null;
+  studentName: string;
+  invoiceNo: string;
+  courierProvider: CourierProviderId;
+  courierStatus: string;
+  trackingCode?: string | null;
+  consignmentId?: string | null;
+  bookTitle: string;
+  bookLabel: string;
+  scannedBarcode?: string | null;
+  recipientPhone: string;
+  recipientAddress: string;
+  codAmount: string;
+  dispatchedAt?: Date | string | null;
+  settings: CompanySetting;
+  force?: boolean;
+}): Promise<EmailSendResult> {
+  if (!studentEmail || !studentEmail.trim()) {
+    return {
+      sent: false,
+      skipped: true,
+      recipient: null,
+      reason: "Student does not have an email address on file",
+    };
+  }
+
+  const smtp = resolveSmtpConfig(settings);
+  if (!smtp.enabled && !force) {
+    return {
+      sent: false,
+      skipped: true,
+      recipient: studentEmail,
+      reason: "SMTP email notifications are disabled in Settings",
+    };
+  }
+
+  if (!smtp.user || !smtp.pass) {
+    return {
+      sent: false,
+      skipped: true,
+      recipient: studentEmail,
+      reason: "Gmail SMTP credentials are not configured in Settings",
+    };
+  }
+
+  const companyName = settings.companyName || "Mentorship Finance";
+  const courierName = getCourierDisplayName(courierProvider);
+  const trackingUrl = buildCourierTrackingUrl(
+    courierProvider,
+    trackingCode,
+    consignmentId
+  );
+  const dispatchDateStr = (
+    dispatchedAt ? new Date(dispatchedAt) : new Date()
+  )
+    .toISOString()
+    .slice(0, 10);
+
+  const pdfBuffer = generateDeliveryInvoicePdfBuffer({
+    invoiceNo,
+    dispatchDate: dispatchDateStr,
+    courierProvider,
+    courierStatus,
+    consignmentId,
+    trackingCode,
+    recipientName: studentName,
+    recipientPhone,
+    recipientAddress,
+    bookTitle,
+    bookLabel,
+    scannedBarcode,
+    codAmount,
+    companyName,
+    companyTagline: settings.tagline,
+    companyAddress: settings.address,
+    companyPhone: settings.phone,
+    companyEmail: settings.email,
+  });
+
+  const recipientAddressEmail = studentEmail.trim();
+  const replyTo = buildAlignedReplyTo(settings.email, smtp.user);
+  const subject = `Your Book Delivery (${invoiceNo}) Sent via ${courierName} - ${companyName}`;
+  const codDisplay =
+    Number(codAmount || 0) > 0
+      ? formatCurrency(codAmount, settings.currencySymbol || "৳")
+      : "৳0.00 (Prepaid / Free)";
+
+  const contactLine = [
+    settings.address,
+    settings.phone ? `Phone: ${settings.phone}` : null,
+    settings.email || smtp.user,
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
+  const bodyHtml = `
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 620px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+    <tr>
+      <td style="background-color: ${BRAND_COLOR_HEX}; color: #ffffff; padding: 18px 24px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+          <tr>
+            <td style="width: 52px; vertical-align: middle;">
+              <img src="cid:mentorship-logo" alt="${escapeHtml(companyName)}" width="42" height="42" style="display: block; border-radius: 8px; background: #ffffff; padding: 3px;" />
+            </td>
+            <td style="vertical-align: middle;">
+              <h1 style="margin: 0; font-size: 19px; font-weight: 700;">${escapeHtml(companyName)}</h1>
+              <p style="margin: 4px 0 0; font-size: 13px; color: #fce7f1;">Book Delivery &amp; Courier Tracking (${escapeHtml(invoiceNo)})</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 24px;">
+        <p style="margin: 0 0 10px; font-size: 15px;">প্রিয় <strong>${escapeHtml(studentName)}</strong>,</p>
+        <p style="margin: 0 0 18px; color: #334155; font-size: 14px; line-height: 1.6;">
+          তোমার ডেলিভারি (<strong>${escapeHtml(bookTitle)}</strong>) <strong>${escapeHtml(courierName)}</strong>-এ পাঠানো হয়েছে! নিচে কুরিয়ারের ট্র্যাকিং তথ্য এবং ইনভয়েস সংযুক্ত করা হলো:
+        </p>
+
+        ${
+          trackingUrl
+            ? `<div style="margin: 0 0 20px; text-align: center;">
+                <a href="${escapeHtml(trackingUrl)}" target="_blank" rel="noreferrer" style="display: inline-block; background-color: ${BRAND_COLOR_HEX}; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 8px;">
+                  অর্ডার ট্র্যাক করুন / Track Courier Delivery
+                </a>
+                <p style="margin: 8px 0 0; font-size: 12px; color: #64748b; word-break: break-all;">
+                  Tracking Link: <a href="${escapeHtml(trackingUrl)}" style="color: ${BRAND_COLOR_HEX};">${escapeHtml(trackingUrl)}</a>
+                </p>
+              </div>`
+            : ""
+        }
+
+        <table role="presentation" style="width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14px;">
+          <tbody>
+            <tr>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; width: 38%;">Courier Partner</td>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; font-weight: 700;">${escapeHtml(courierName)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569;">Tracking Code</td>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; font-family: monospace; font-weight: 700; color: ${BRAND_COLOR_HEX};">${escapeHtml(trackingCode || consignmentId || "Pending")}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569;">Invoice Number</td>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; font-family: monospace;">${escapeHtml(invoiceNo)}</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569;">Book</td>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0;">${escapeHtml(bookTitle)} (${escapeHtml(scannedBarcode || bookLabel)})</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569;">Delivery Address</td>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0;">${escapeHtml(recipientAddress)} (${escapeHtml(recipientPhone)})</td>
+            </tr>
+            <tr>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; background: #fdf2f7; color: ${BRAND_COLOR_HEX}; font-weight: 700;">COD Amount</td>
+              <td style="padding: 9px 12px; border: 1px solid #e2e8f0; background: #fdf2f7; color: ${BRAND_COLOR_HEX}; font-weight: 700;">${escapeHtml(codDisplay)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p style="margin: 20px 0 0; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.5;">
+          Attachment: <strong>${escapeHtml(invoiceNo)}.pdf</strong><br />
+          ${escapeHtml(contactLine)}<br />
+          You received this delivery update because your book order is registered with ${escapeHtml(companyName)}.
+        </p>
+      </td>
+    </tr>
+  </table>`;
+
+  const text = [
+    `${companyName} - Book Delivery & Courier Tracking (${invoiceNo})`,
+    ``,
+    `প্রিয় ${studentName},`,
+    `তোমার ডেলিভারি (${bookTitle}) ${courierName}-এ পাঠানো হয়েছে!`,
+    ``,
+    `Courier: ${courierName}`,
+    `Tracking Code: ${trackingCode || consignmentId || "Pending"}`,
+    trackingUrl ? `Tracking Link: ${trackingUrl}` : "",
+    `Invoice No: ${invoiceNo}`,
+    `Book: ${bookTitle} (${scannedBarcode || bookLabel})`,
+    `Delivery Address: ${recipientAddress} (${recipientPhone})`,
+    `COD Amount: ${codDisplay}`,
+    ``,
+    `Attached PDF Invoice: ${invoiceNo}.pdf`,
+    contactLine,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const transporter = createTransporter(smtp);
+  const info = await transporter.sendMail({
+    from: { name: smtp.fromName, address: smtp.user },
+    to: { name: studentName, address: recipientAddressEmail },
+    replyTo,
+    envelope: {
+      from: smtp.user,
+      to: recipientAddressEmail,
+    },
+    messageId: buildMessageId(smtp.user),
+    subject,
+    text,
+    html: wrapHtmlDocument(subject, bodyHtml),
+    attachments: [
+      {
+        filename: "logo.png",
+        content: Buffer.from(BRAND_LOGO_BASE64, "base64"),
+        cid: "mentorship-logo",
+        contentType: "image/png",
+        contentDisposition: "inline",
+      },
+      {
+        filename: `${invoiceNo}.pdf`,
+        content: pdfBuffer,
+        contentType: "application/pdf",
+      },
+    ],
+  });
+
+  return {
+    sent: true,
+    recipient: recipientAddressEmail,
     messageId: info.messageId,
   };
 }

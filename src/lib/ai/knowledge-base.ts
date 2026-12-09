@@ -32,6 +32,14 @@ export interface LiveFinanceContext {
   accounts: Array<{ name: string; accountType: string; currentBalance: string }>;
   employeeCount: number;
   totalCashAndBankBalance: string;
+  activeCourierProvider?: string;
+  courierConfigured?: boolean;
+  autoDispatchOnScan?: boolean;
+  bookCount?: number;
+  totalAvailableBookStock?: number;
+  pendingStudentsCount?: number;
+  totalDeliveriesCount?: number;
+  failedDeliveriesCount?: number;
 }
 
 export interface AssistantReply {
@@ -279,6 +287,81 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
     ],
   },
   {
+    key: "books-dispatch",
+    title: "বই ইনভেন্টরি, POS স্ক্যানার ও অটো কুরিয়ার (Books & Dispatch)",
+    routePrefixes: ["/books-dispatch"],
+    summaryBn:
+      "**Books & Dispatch (`/books-dispatch`)** হলো বইয়ের স্টক ও অটো কুরিয়ার সিস্টেম — এখানে বইয়ের লেবেল (প্রিফিক্স + সিরিয়াল) ও কভার ছবি যোগ করা, POS স্ক্যানারে বই স্ক্যান করে স্টকে তোলা, স্টুডেন্টের কিউ (একক বা CSV ইমপোর্ট) রাখা, এবং ম্যাচিং স্টুডেন্ট থাকলে অটোমেটিক **Steadfast, Pathao, RedX বা Paperfly** কুরিয়ার API হিট করে ডেলিভারি তৈরি করা যায়।",
+    formGuideBn: [
+      "**Books & Dispatch পেজের ৫টি ট্যাব, ডিটেইল পেজ ও ইনভয়েস গাইড:**",
+      "• **১. POS Scan Station**: `#pos-barcode-input` বক্সে কার্সর রেখে USB/Bluetooth POS স্ক্যানার দিয়ে বই স্ক্যান করুন (যেমন মূল লেবেল `PHY-01` অথবা প্রিফিক্স+সিরিয়াল `PHY-01-0042`)। স্ক্যান করার সাথেই স্টক বাড়বে, পেন্ডিং স্টুডেন্ট ম্যাচ হলে অটো কুরিয়ার বুকিং হবে এবং বইয়ের ছবি ও ট্র্যাকিং কোড স্ক্রিনে দেখাবে! আগে স্ক্যান করা স্টক পাঠাতে **Match Available Stock** চাপুন।",
+      "• **২. Books (Add Book)**: বইয়ের প্রিফিক্স কোড (`Label / SKU Code` — ফাঁকা রাখলে অটো `BK-0001` তৈরি হবে), `Book Title`, **Author Name (লেখকের নাম)**, `Subject`, `Weight (kg)`, `Unit Price`, এবং **Book Cover Picture** (`PNG`/`JPG`/`WEBP` আপলোড বা Image URL) দিয়ে সেভ করুন। বইয়ের নামের ওপর ক্লিক করে **Book Detail** (`/books-dispatch/books/[id]`) দেখা যাবে।",
+      "• **৩. Students (Registration Link / Add Student / Import CSV)**: Students ট্যাবের **Registration Link** বাটনে ক্লিক করে স্টুডেন্টদের সাথে শেয়ারযোগ্য পাবলিক রেজিস্ট্রেশন লিংক তৈরি ও কপি করুন (ফর্মে স্টুডেন্ট বইয়ের ছবি ও লেখকের নাম সহ বই পছন্দ করলে বারকোড/লেবেল অটো বসে যাবে)। এছাড়া এককভাবে **Add Student** বা **Import CSV** দিয়েও স্টুডেন্ট যোগ করা যাবে। নামের ওপর ক্লিক করলে **Student Detail** (`/books-dispatch/students/[id]`) থেকে কুরিয়ার API লাইভ ট্র্যাক করা যায়।",
+      "• **৪. Deliveries, Earnings & Main Income**: Active কুরিয়ার (**Steadfast, Pathao, RedX, বা Paperfly**)-এ অর্ডার বুক হলে স্টুডেন্টের ইমেইলে **Tracking Link** ও **Invoice PDF** চলে যায়। কুরিয়ার অর্ডার কনফার্ম (`Delivered`) হলে **Courier Earnings** কার্ডে বই-ভিত্তিক ও মোট আয় (৳) দেখাবে — এবং **Post to Income** বাটনে ক্লিক করলেই ওই টাকা এখান থেকে রিমুভ/সেটেল হয়ে স্বয়ংক্রিয়ভাবে **Main Income (`/income`)** ও নির্বাচিত অ্যাকাউন্ট ব্যালেন্সে যোগ হবে। এছাড়া এখান থেকে **Confirm Delivered**, **Sync Courier**, **Mail**, ও **Download PDF** ব্যবহার করা যাবে।",
+      "• **৫. Summary Reports (Daily / Weekly / Monthly)**: আজকে, এই সপ্তাহে, এই মাসে বা কাস্টম তারিখে কোন বই কতগুলো স্টক হয়েছে ও কতগুলো ডেলিভারি হয়েছে তার পূর্ণ সারাংশ দেখুন এবং **Print A4, PDF, Excel, CSV** ডাউনলোড করুন।",
+    ].join("\n"),
+    tableFilterGuideBn: [
+      "**Students ও Deliveries টেবিল ফিল্টার ও সার্চ নিয়ম:**",
+      "• **Students Queue**: Search বক্সে নাম, ফোন, স্টুডেন্ট কোড বা বইয়ের লেবেল লিখে খুঁজুন এবং ড্রপডাউন দিয়ে `Pending`, `Booked`, `Delivered`, `Failed`, `Cancelled` ফিল্টার করুন।",
+      "• **Deliveries**: ইনভয়েস, ট্র্যাকিং কোড, বা স্টুডেন্টের নাম দিয়ে খুঁজুন এবং `Booked`, `In Review`, `In Transit`, `Delivered`, `API Failed` অনুযায়ী ফিল্টার করুন।",
+      "• **Books & Stock**: বইয়ের ছবিতে ক্লিক করলে বড় প্রিভিউ ওপেন হবে।",
+    ].join("\n"),
+    actionsAndRulesBn: [
+      "**অটো-ডেলিভারি ও নিরাপত্তা নিয়ম:**",
+      "• **অটো সিরিয়াল + ডুপ্লিকেট প্রোটেকশন**: মূল কোড (`PHY-01`) স্ক্যান করলে সিস্টেম অটোমেটিক ক্রমিক সিরিয়াল (`PHY-01-0001`, `PHY-01-0002`...) তৈরি করে। আর প্রি-প্রিন্টেড সিরিয়াল (`PHY-01-0042`) স্ক্যান করলে সেটি সরাসরি সংরক্ষণ করে এবং **একই সিরিয়াল দুবার স্ক্যান হলে ডুপ্লিকেট ব্লক করে**।",
+      "• **FIFO ম্যাচিং (১ বই = ১ স্টুডেন্ট)**: স্ক্যান করলে ওই লেবেলের সবচেয়ে পুরনো `Pending` স্টুডেন্টের জন্য কুরিয়ার অর্ডার তৈরি হয়; কোনো স্টুডেন্ট অপেক্ষায় না থাকলে স্টকে জমা থাকে।",
+      "• **Retry & Sync**: নেটওয়ার্ক বা ভুল তথ্যের কারণে কুরিয়ার বুকিং `API Failed` হলে স্টুডেন্ট তথ্য ঠিক করে **Retry** বাটনে চাপলেই আবার কুরিয়ার API হিট হবে। **Refresh / Sync** আইকন দিয়ে লাইভ কুরিয়ার স্ট্যাটাস চেক করা যায়।",
+    ].join("\n"),
+    keywords: [
+      "book",
+      "books",
+      "pos",
+      "scanner",
+      "scan",
+      "barcode",
+      "label",
+      "serial",
+      "student",
+      "students",
+      "delivery",
+      "deliveries",
+      "courier",
+      "steadfast",
+      "pathao",
+      "redx",
+      "paperfly",
+      "dispatch",
+      "csv",
+      "picture",
+      "cover",
+      "বই",
+      "স্ক্যান",
+      "স্ক্যানার",
+      "পজ",
+      "লেবেল",
+      "সিরিয়াল",
+      "স্টুডেন্ট",
+      "ছাত্র",
+      "ডেলিভারি",
+      "কুরিয়ার",
+      "স্টিডফাস্ট",
+      "পাঠাও",
+      "রেডএক্স",
+      "পেপারফ্লাই",
+      "বইয়ের ছবি",
+    ],
+    quickLinks: [
+      { label: "Open Books & Dispatch", href: "/books-dispatch" },
+      { label: "Courier API Settings", href: "/settings" },
+    ],
+    presets: [
+      { id: "bk-pos", label: "POS স্ক্যানার দিয়ে বই স্ক্যান ও অটো ডেলিভারি কীভাবে কাজ করে?", intent: "summary" },
+      { id: "bk-form", label: "নতুন বই, ছবি ও স্টুডেন্ট (বা CSV) কীভাবে যোগ করবো?", intent: "form" },
+      { id: "bk-courier", label: "Steadfast / Pathao / RedX / Paperfly কুরিয়ার কীভাবে সেট করবো?", intent: "courier_setup" },
+      { id: "bk-live", label: "বইয়ের স্টক, পেন্ডিং স্টুডেন্ট ও ডেলিভারি স্ট্যাটাস দেখাও", intent: "live_dispatch" },
+    ],
+  },
+  {
     key: "reports",
     title: "আর্থিক রিপোর্ট ও এক্সপোর্ট (Reports)",
     routePrefixes: ["/reports"],
@@ -304,28 +387,31 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
   },
   {
     key: "settings",
-    title: "সেটিংস ও Gmail SMTP (Settings)",
+    title: "সেটিংস, কুরিয়ার API ও Gmail SMTP (Settings)",
     routePrefixes: ["/settings"],
     summaryBn:
-      "**Settings** পেজ থেকে কোম্পানির নাম ও তথ্য, Negative Balance নিরাপত্তা রুল, **Gmail SMTP (ইনভয়েস ইমেইল)**, কাস্টম ক্যাটাগরি, অ্যাডমিন/স্টাফ ইউজার তৈরি এবং Audit Logs দেখা যায়।",
+      "**Settings** পেজ থেকে কোম্পানির তথ্য, **Courier APIs (Steadfast, Pathao, RedX, Paperfly)**, **Email & Backups (Gmail SMTP + রাত ১০টার অটো ব্যাকআপ)**, কাস্টম ক্যাটাগরি, টিম ইউজার এবং Audit Trail পরিচালনা করা যায়।",
     formGuideBn: [
-      "**Settings-এর প্রতিটি সেকশনের [1], [2], [3]... গাইড:**",
-      "• **Company Preferences**: `[1]` Company Name, `[2]` Tagline, `[3]` Currency Symbol, `[4]` Currency Code, `[5]` Contact Email, `[6]` Phone, `[7]` Office Address + Negative Balance Guard।",
-      "• **Gmail SMTP Settings**: `[1]` Gmail / SMTP Email, `[2]` Gmail App Password, `[3]` Sender Display Name, `[4]` SMTP Host (`smtp.gmail.com`), `[5]` SMTP Port (`465`) দিয়ে **Save SMTP Settings** ও **Send Test Email** চাপুন।",
-      "• **Transaction Categories**: `[1]` Code (যেমন `3001`), `[2]` Name, `[3]` Type (`Debit`/`Credit`/`Purchase`), `[4]` Color দিয়ে **Add** চাপুন।",
-      "• **Change Password (`[1]`–`[2]`) & Team Users (`[1]`–`[3]`)** ফর্ম থেকে পাসওয়ার্ড ও ইউজার ম্যানেজ করুন।",
+      "**Settings-এর প্রতিটি ট্যাবের [1], [2], [3]... গাইড:**",
+      "• **Company & Accounting**: `[1]` Company Name, `[2]` Tagline, `[3]` Contact Email, `[4]` Phone, `[5]` Office Address + Currency ও Negative Balance Guard।",
+      "• **Courier APIs ট্যাব**: এখান থেকে **Active Courier** (`Steadfast`, `Pathao`, `RedX`, অথবা `Paperfly`) রেডিও কার্ডে সিলেক্ট করুন, **Instant Auto-Dispatch on Scan (Option A)** টিক দিন, নির্বাচিত কুরিয়ারের API Key/Credentials বসিয়ে **Test** ও **Save Courier Configuration** চাপুন। যেই কুরিয়ারটি Active থাকবে, সব স্ক্যান অটো-ডেলিভারি সেই কুরিয়ারেই যাবে।",
+      "• **Email & Backups ট্যাব**: Gmail SMTP সেটিংস (`[1]`–`[5]`) + দৈনিক রাত ১০:০০টা (BDT) ডাটাবেস ব্যাকআপ চালু/বন্ধ ও ম্যানুয়াল ব্যাকআপ রান।",
+      "• **Categories / Users & Security**: `[1]` Code, `[2]` Name, `[3]` Type দিয়ে ক্যাটাগরি যোগ, পাসওয়ার্ড পরিবর্তন ও নতুন ইউজার তৈরি।",
     ].join("\n"),
     tableFilterGuideBn:
-      "**Recent Audit Logs** তালিকায় কে কখন কোন রেকর্ড তৈরি, আপডেট বা ডিলিট করেছে তার সময়সহ রেকর্ড দেখা যায়।",
+      "**Audit Trail** ট্যাবে কে কখন কোন রেকর্ড (বই, স্টুডেন্ট, ডেলিভারি, লেনদেন, সেটিংস) তৈরি, আপডেট বা ডিলিট করেছে তার সময়সহ রেকর্ড দেখা যায়।",
     actionsAndRulesBn:
-      "নিরাপত্তার জন্য সেভ করা Gmail App Password ব্রাউজারে দেখানো হয় না — পরিবর্তন করতে চাইলে শুধু নতুন App Password লিখে সেভ করলেই হবে।",
-    keywords: ["settings", "smtp", "gmail", "email", "category", "user", "password", "audit", "সেটিংস", "ইমেইল", "পাসওয়ার্ড", "ক্যাটাগরি"],
-    quickLinks: [{ label: "Open Settings", href: "/settings" }],
+      "নিরাপত্তার জন্য সেভ করা Gmail App Password ও কুরিয়ার API Secret কী-গুলো ব্রাউজারে দেখানো হয় না — পরিবর্তন করতে চাইলে শুধু নতুন কী লিখে সেভ করলেই হবে।",
+    keywords: ["settings", "smtp", "gmail", "email", "category", "user", "password", "audit", "courier", "api key", "সেটিংস", "ইমেইল", "পাসওয়ার্ড", "ক্যাটাগরি", "কুরিয়ার সেটিংস"],
+    quickLinks: [
+      { label: "Open Settings", href: "/settings" },
+      { label: "Books & Dispatch", href: "/books-dispatch" },
+    ],
     presets: [
+      { id: "set-courier", label: "Steadfast / Pathao কুরিয়ার API কীভাবে সেট ও টেস্ট করবো?", intent: "courier_setup" },
       { id: "set-smtp", label: "Gmail SMTP কীভাবে সেটআপ ও টেস্ট করবো?", intent: "form" },
       { id: "set-cat", label: "নতুন Category কীভাবে যোগ করবো?", intent: "categories" },
-      { id: "set-user", label: "নতুন ইউজার বা পাসওয়ার্ড কীভাবে বদলাবো?", intent: "users" },
-      { id: "set-status", label: "বর্তমান SMTP ও Company সেটিংস কী অবস্থায় আছে?", intent: "live_settings" },
+      { id: "set-status", label: "বর্তমান Courier, SMTP ও অ্যাকাউন্ট স্ট্যাটাস দেখাও", intent: "live_settings" },
     ],
   },
 ];
@@ -333,7 +419,8 @@ export const MODULE_KNOWLEDGE: ModuleKnowledge[] = [
 export const GLOBAL_PRESETS: PresetQuestion[] = [
   { id: "glb-form", label: "এই পেজের ফর্মটা কীভাবে ফিলাপ করবো?", intent: "form" },
   { id: "glb-filter", label: "এই টেবিলে কীভাবে ফিল্টার করবো?", intent: "filter" },
-  { id: "glb-bal", label: "অ্যাকাউন্ট ব্যালেন্স ও SMTP স্ট্যাটাস দেখাও", intent: "live_accounts" },
+  { id: "glb-books", label: "বই স্ক্যান ও অটো কুরিয়ার কীভাবে কাজ করে?", intent: "jump:books-dispatch" },
+  { id: "glb-bal", label: "অ্যাকাউন্ট ব্যালেন্স ও কুরিয়ার স্ট্যাটাস দেখাও", intent: "live_accounts" },
   { id: "glb-email", label: "টিচারকে পেমেন্ট করলে ইনভয়েস ইমেইল যাবে?", intent: "email_invoice" },
 ];
 
@@ -362,7 +449,39 @@ function buildLiveAccountsReply(live?: LiveFinanceContext): string {
     `• Gmail SMTP স্ট্যাটাস: **${live.smtpConfigured ? `চালু (${live.smtpUser})` : "কনফিগার করা প্রয়োজন"}**`,
     `• Negative Balance Guard: **${live.preventNegativeBalance ? "চালু (ব্যালেন্সের বেশি খরচ ব্লক করবে)" : "বন্ধ"}**`,
   ];
+  if (live.activeCourierProvider) {
+    lines.push(
+      `• অ্যাক্টিভ কুরিয়ার: **${live.activeCourierProvider.toUpperCase()}** (${
+        live.courierConfigured ? "API কনফিগারড" : "Settings → Courier APIs থেকে কী সেট করুন"
+      }) · Auto-Dispatch: **${live.autoDispatchOnScan ? "চালু" : "বন্ধ"}**`
+    );
+  }
+  if (typeof live.bookCount === "number") {
+    lines.push(
+      `• বই ও ডেলিভারি: **${live.bookCount}টি বই** (মজুদ স্টক: **${live.totalAvailableBookStock ?? 0}**), পেন্ডিং স্টুডেন্ট: **${live.pendingStudentsCount ?? 0}**, মোট ডেলিভারি: **${live.totalDeliveriesCount ?? 0}**`
+    );
+  }
   return lines.join("\n");
+}
+
+function buildLiveDispatchReply(live?: LiveFinanceContext): string {
+  if (!live || typeof live.bookCount !== "number") {
+    return "বইয়ের স্টক, পেন্ডিং স্টুডেন্ট ও ডেলিভারির লাইভ অবস্থা **Books & Dispatch (`/books-dispatch`)** পেজে দেখতে পাবেন।";
+  }
+  const providerLabel = (live.activeCourierProvider || "steadfast").toUpperCase();
+  return [
+    `**বই ও অটো-কুরিয়ার লাইভ স্ট্যাটাস:**`,
+    `• নিবন্ধিত বই: **${live.bookCount}টি** (হাতে available stock: **${live.totalAvailableBookStock ?? 0}** কপি)`,
+    `• অপেক্ষমাণ (Pending) স্টুডেন্ট: **${live.pendingStudentsCount ?? 0} জন**`,
+    `• মোট তৈরি ডেলিভারি: **${live.totalDeliveriesCount ?? 0}টি**${
+      (live.failedDeliveriesCount ?? 0) > 0
+        ? ` (⚠️ API Failed: **${live.failedDeliveriesCount}টি** — Deliveries ট্যাব থেকে **Retry** করুন)`
+        : ""
+    }`,
+    `• অ্যাক্টিভ কুরিয়ার: **${providerLabel}** (${
+      live.courierConfigured ? "API কনফিগারড" : "Credentials সেট করা প্রয়োজন"
+    }) · স্ক্যানে অটো ডেলিভারি: **${live.autoDispatchOnScan ? "চালু (Option A)" : "বন্ধ"}**`,
+  ].join("\n");
 }
 
 function hasKeyword(text: string, keyword: string): boolean {
@@ -423,6 +542,19 @@ function detectIntent(
     q.includes("live_accounts") ||
     q.includes("স্ট্যাটাস")
   ) {
+    if (
+      targetModule.key === "books-dispatch" ||
+      q.includes("বই") ||
+      q.includes("কুরিয়ার") ||
+      q.includes("ডেলিভারি") ||
+      q.includes("স্টক") ||
+      q.includes("স্টুডেন্ট")
+    ) {
+      return {
+        targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "books-dispatch")!,
+        intent: "live_dispatch",
+      };
+    }
     if (q.includes("smtp") || q.includes("সেটিংস")) {
       return { targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "settings")!, intent: "live_accounts" };
     }
@@ -430,6 +562,55 @@ function detectIntent(
       return { targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "expenses")!, intent: "actions" };
     }
     return { targetModule, intent: "live_accounts" };
+  }
+
+  if (
+    (targetModule.key === "books-dispatch" ||
+      q.includes("বই") ||
+      q.includes("book") ||
+      q.includes("cover")) &&
+    (q.includes("ছবি") ||
+      q.includes("chobi") ||
+      q.includes("picture") ||
+      q.includes("pciture") ||
+      q.includes("photo") ||
+      q.includes("cover") ||
+      q.includes("image"))
+  ) {
+    return {
+      targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "books-dispatch")!,
+      intent: "book_picture",
+    };
+  }
+
+  if (
+    q.includes("কুরিয়ার") ||
+    q.includes("courier") ||
+    q.includes("steadfast") ||
+    q.includes("pathao") ||
+    q.includes("redx") ||
+    q.includes("paperfly") ||
+    q.includes("স্টিডফাস্ট") ||
+    q.includes("পাঠাও") ||
+    q.includes("রেডএক্স") ||
+    q.includes("পেপারফ্লাই")
+  ) {
+    if (
+      q.includes("সেট") ||
+      q.includes("api") ||
+      q.includes("key") ||
+      q.includes("সিলেক্ট") ||
+      q.includes("বদল") ||
+      q.includes("change") ||
+      q.includes("setup") ||
+      q.includes("test") ||
+      q.includes("টেস্ট")
+    ) {
+      return {
+        targetModule: MODULE_KNOWLEDGE.find((m) => m.key === "books-dispatch")!,
+        intent: "courier_setup",
+      };
+    }
   }
 
   if (
@@ -570,6 +751,26 @@ export function generateSmartAssistantReply({
     case "attachments":
       answer =
         "**রিসিট বা ইনভয়েস ছবি আপলোডের নিয়ম:**\n• ফর্মের নিচে **Attachment (Receipt / Invoice)** অপশন থেকে `PNG`, `JPG`, `WEBP` (সর্বোচ্চ ৫ মেগাবাইট) অথবা `PDF` ফাইল সিলেক্ট করুন।\n• ছবি আপলোড করলে তা সরাসরি **ImgBB ক্লাউডে** নিরাপদভাবে হোস্ট হবে এবং টেবিল ও ডিটেইল পেজ থেকে যেকোনো সময় ক্লিক করে দেখা যাবে।";
+      break;
+    case "book_picture":
+      answer = [
+        "**বইয়ের ছবি (Book Cover Picture) যোগ ও দেখার নিয়ম:**",
+        "1. **Books & Dispatch (`/books-dispatch`) → Books & Stock** ট্যাবে গিয়ে **+ Add Book Label** (অথবা কোনো বইয়ের **Edit**) বাটনে ক্লিক করুন।",
+        "2. **Book Cover Picture** অংশ থেকে `PNG`, `JPG` বা `WEBP` ছবি (সর্বোচ্চ ৫ MB) আপলোড করুন অথবা সরাসরি ছবির `https://...` URL পেস্ট করে **Save Book** চাপুন।",
+        "3. `IMGBB_API_KEY` থাকলে ছবি ImgBB-তে, আর না থাকলে ডাটাবেসে নিরাপদভাবে সংরক্ষণ হবে। স্ক্যান করার সময় **POS Scan Station** ও ইনভেন্টরি টেবিলে সাথে সাথেই বইয়ের ছবি দেখা যাবে।",
+      ].join("\n");
+      break;
+    case "courier_setup":
+      answer = [
+        "**কুরিয়ার API সেটআপ ও সক্রিয় কুরিয়ার নির্বাচনের নিয়ম (`/settings`):**",
+        "1. **Settings → Courier APIs** ট্যাবে যান।",
+        "2. **Steadfast**, **Pathao**, **RedX**, এবং **Paperfly**—যেকোনো কুরিয়ারের **API Key / Credentials** সেভ করে **Test** বাটনে কানেকশন যাচাই করুন।",
+        "3. উপরের **Default Active Courier Provider** কার্ড থেকে যেকোনো **একটি কুরিয়ার** সিলেক্ট করুন এবং **Instant Auto-Dispatch on Scan (Option A)** চালু রাখুন।",
+        "4. এখন **Books & Dispatch → POS Scan Station**-এ বই স্ক্যান করলেই নির্বাচিত কুরিয়ারে অটো ডেলিভারি তৈরি হয়ে যাবে!",
+      ].join("\n");
+      break;
+    case "live_dispatch":
+      answer = buildLiveDispatchReply(liveContext);
       break;
     case "enroll_link":
       answer = [

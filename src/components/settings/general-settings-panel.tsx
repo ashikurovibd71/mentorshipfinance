@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -44,14 +43,11 @@ export function GeneralSettingsPanel({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Company Profile */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
               <Building2 className="h-4 w-4 text-brand-700" aria-hidden="true" />
-              Company Profile &amp; Branding
+              Company Profile
             </CardTitle>
-            <CardDescription>
-              Displayed on official receipts, payment vouchers, invoices, and PDF reports
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
@@ -125,17 +121,14 @@ export function GeneralSettingsPanel({
         {/* Currency & Accounting Guardrails */}
         <Card className="flex flex-col justify-between">
           <div>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
                 <ShieldCheck
                   className="h-4 w-4 text-brand-700"
                   aria-hidden="true"
                 />
-                Currency &amp; Accounting Rules
+                Currency &amp; Rules
               </CardTitle>
-              <CardDescription>
-                Formatting defaults, fiscal calendar, and balance protection checks
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -189,7 +182,7 @@ export function GeneralSettingsPanel({
                 </Select>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 flex items-start gap-2.5">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3 flex items-center gap-2.5">
                 <input
                   id="s-neg"
                   type="checkbox"
@@ -200,13 +193,10 @@ export function GeneralSettingsPanel({
                       preventNegativeBalance: e.target.checked,
                     })
                   }
-                  className="mt-1 h-4 w-4 accent-brand-700"
+                  className="h-4 w-4 accent-brand-700"
                 />
-                <label htmlFor="s-neg" className="text-sm text-slate-700">
-                  <strong>Prevent Negative Account Balances</strong>
-                  <span className="block text-xs text-slate-500 mt-0.5">
-                    Blocks debits, withdrawals, or transfers when the selected account has insufficient funds.
-                  </span>
+                <label htmlFor="s-neg" className="text-sm font-medium text-slate-700">
+                  Prevent negative account balances
                 </label>
               </div>
             </CardContent>
@@ -214,7 +204,7 @@ export function GeneralSettingsPanel({
 
           <div className="border-t border-slate-100 px-6 py-4 flex justify-end">
             <Button type="submit" disabled={savingSettings}>
-              {savingSettings ? "Saving..." : "Save Company & Accounting Settings"}
+              {savingSettings ? "Saving..." : "Save Settings"}
             </Button>
           </div>
         </Card>

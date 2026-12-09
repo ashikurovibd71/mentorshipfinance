@@ -1,3 +1,8 @@
+import type {
+  CourierProviderId,
+  SanitizedCourierConfigs,
+} from "@/lib/courier/types";
+
 export interface SettingsData {
   companyName: string;
   tagline: string;
@@ -18,6 +23,9 @@ export interface SettingsData {
   backupEnabled?: boolean;
   backupEmail?: string | null;
   lastBackupAt?: string | Date | null;
+  activeCourierProvider?: CourierProviderId;
+  autoDispatchOnScan?: boolean;
+  courierConfigs?: SanitizedCourierConfigs;
 }
 
 export interface CategoryItem {

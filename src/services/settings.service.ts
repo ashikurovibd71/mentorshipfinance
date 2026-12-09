@@ -10,6 +10,10 @@ import type {
   User,
   CategoryType,
 } from "@/entities";
+import type {
+  CourierConfigsMap,
+  SanitizedCourierConfigs,
+} from "@/lib/courier/types";
 import type { SessionPayload } from "@/lib/auth/session";
 import {
   categorySchema,
@@ -19,6 +23,50 @@ import {
 } from "@/lib/validations/schemas";
 import { recordAuditLog } from "./audit.service";
 import { BadRequestError, ConflictError, NotFoundError } from "./errors";
+
+export function sanitizeCourierConfigs(
+  configs?: CourierConfigsMap | null
+): SanitizedCourierConfigs {
+  const sf = configs?.steadfast;
+  const pt = configs?.pathao;
+  const rx = configs?.redx;
+  const pf = configs?.paperfly;
+
+  return {
+    steadfast: {
+      sandbox: Boolean(sf?.sandbox),
+      hasApiKey: Boolean(sf?.apiKey || process.env.STEADFAST_API_KEY),
+      hasSecretKey: Boolean(sf?.secretKey || process.env.STEADFAST_SECRET_KEY),
+      deliveryType: sf?.deliveryType === 1 ? 1 : 0,
+    },
+    pathao: {
+      sandbox: Boolean(pt?.sandbox),
+      hasClientId: Boolean(pt?.clientId || process.env.PATHAO_CLIENT_ID),
+      hasClientSecret: Boolean(pt?.clientSecret || process.env.PATHAO_CLIENT_SECRET),
+      username: pt?.username || process.env.PATHAO_USERNAME || "",
+      hasPassword: Boolean(pt?.password || process.env.PATHAO_PASSWORD),
+      storeId: pt?.storeId || process.env.PATHAO_STORE_ID || "",
+      deliveryType: pt?.deliveryType || 48,
+      itemType: pt?.itemType || 2,
+    },
+    redx: {
+      sandbox: Boolean(rx?.sandbox),
+      hasAccessToken: Boolean(rx?.accessToken || process.env.REDX_ACCESS_TOKEN),
+      pickupStoreId: rx?.pickupStoreId || process.env.REDX_PICKUP_STORE_ID || "",
+      defaultAreaId: rx?.defaultAreaId || process.env.REDX_DEFAULT_AREA_ID || "",
+      defaultAreaName: rx?.defaultAreaName || process.env.REDX_DEFAULT_AREA_NAME || "",
+    },
+    paperfly: {
+      sandbox: Boolean(pf?.sandbox),
+      username: pf?.username || process.env.PAPERFLY_USERNAME || "",
+      hasPassword: Boolean(pf?.password || process.env.PAPERFLY_PASSWORD),
+      hasPaperflyKey: Boolean(pf?.paperflyKey || process.env.PAPERFLY_KEY),
+      storeName: pf?.storeName || process.env.PAPERFLY_STORE_NAME || "",
+      deliveryOption: pf?.deliveryOption === "express" ? "express" : "regular",
+      productSizeWeight: pf?.productSizeWeight || "standard",
+    },
+  };
+}
 
 export function sanitizeSettingsForClient(settings: CompanySetting) {
   return {
@@ -46,6 +94,9 @@ export function sanitizeSettingsForClient(settings: CompanySetting) {
     backupEmail:
       settings.backupEmail || settings.smtpUser || settings.email || "",
     lastBackupAt: settings.lastBackupAt ?? null,
+    activeCourierProvider: settings.activeCourierProvider || "steadfast",
+    autoDispatchOnScan: settings.autoDispatchOnScan ?? true,
+    courierConfigs: sanitizeCourierConfigs(settings.courierConfigs),
     updatedAt: settings.updatedAt,
   };
 }
@@ -148,6 +199,86 @@ export async function updateCompanySettings(
       settings.backupEmail = input.backupEmail
         ? input.backupEmail.toLowerCase()
         : null;
+    }
+    if (input.activeCourierProvider !== undefined) {
+      settings.activeCourierProvider = input.activeCourierProvider;
+    }
+    if (typeof input.autoDispatchOnScan === "boolean") {
+      settings.autoDispatchOnScan = input.autoDispatchOnScan;
+    }
+    if (input.courierConfigs) {
+      const prev: CourierConfigsMap = settings.courierConfigs || {};
+      const next: CourierConfigsMap = { ...prev };
+      const inc = input.courierConfigs;
+
+      if (inc.steadfast) {
+        next.steadfast = {
+          sandbox: inc.steadfast.sandbox ?? prev.steadfast?.sandbox ?? false,
+          apiKey:
+            inc.steadfast.apiKey && inc.steadfast.apiKey.trim().length > 0
+              ? inc.steadfast.apiKey.trim()
+              : prev.steadfast?.apiKey,
+          secretKey:
+            inc.steadfast.secretKey && inc.steadfast.secretKey.trim().length > 0
+              ? inc.steadfast.secretKey.trim()
+              : prev.steadfast?.secretKey,
+          deliveryType:
+            inc.steadfast.deliveryType ?? prev.steadfast?.deliveryType ?? 0,
+        };
+      }
+      if (inc.pathao) {
+        next.pathao = {
+          sandbox: inc.pathao.sandbox ?? prev.pathao?.sandbox ?? false,
+          clientId:
+            inc.pathao.clientId && inc.pathao.clientId.trim().length > 0
+              ? inc.pathao.clientId.trim()
+              : prev.pathao?.clientId,
+          clientSecret:
+            inc.pathao.clientSecret && inc.pathao.clientSecret.trim().length > 0
+              ? inc.pathao.clientSecret.trim()
+              : prev.pathao?.clientSecret,
+          username: inc.pathao.username ?? prev.pathao?.username,
+          password:
+            inc.pathao.password && inc.pathao.password.trim().length > 0
+              ? inc.pathao.password.trim()
+              : prev.pathao?.password,
+          storeId: inc.pathao.storeId ?? prev.pathao?.storeId,
+          deliveryType: inc.pathao.deliveryType ?? prev.pathao?.deliveryType ?? 48,
+          itemType: inc.pathao.itemType ?? prev.pathao?.itemType ?? 2,
+        };
+      }
+      if (inc.redx) {
+        next.redx = {
+          sandbox: inc.redx.sandbox ?? prev.redx?.sandbox ?? false,
+          accessToken:
+            inc.redx.accessToken && inc.redx.accessToken.trim().length > 0
+              ? inc.redx.accessToken.trim()
+              : prev.redx?.accessToken,
+          pickupStoreId: inc.redx.pickupStoreId ?? prev.redx?.pickupStoreId,
+          defaultAreaId: inc.redx.defaultAreaId ?? prev.redx?.defaultAreaId,
+          defaultAreaName: inc.redx.defaultAreaName ?? prev.redx?.defaultAreaName,
+        };
+      }
+      if (inc.paperfly) {
+        next.paperfly = {
+          sandbox: inc.paperfly.sandbox ?? prev.paperfly?.sandbox ?? false,
+          username: inc.paperfly.username ?? prev.paperfly?.username,
+          password:
+            inc.paperfly.password && inc.paperfly.password.trim().length > 0
+              ? inc.paperfly.password.trim()
+              : prev.paperfly?.password,
+          paperflyKey:
+            inc.paperfly.paperflyKey && inc.paperfly.paperflyKey.trim().length > 0
+              ? inc.paperfly.paperflyKey.trim()
+              : prev.paperfly?.paperflyKey,
+          storeName: inc.paperfly.storeName ?? prev.paperfly?.storeName,
+          deliveryOption:
+            inc.paperfly.deliveryOption ?? prev.paperfly?.deliveryOption ?? "regular",
+          productSizeWeight:
+            inc.paperfly.productSizeWeight ?? prev.paperfly?.productSizeWeight ?? "standard",
+        };
+      }
+      settings.courierConfigs = next;
     }
 
     const saved = await repo.save(settings);

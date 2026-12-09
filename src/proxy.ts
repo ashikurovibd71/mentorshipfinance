@@ -4,10 +4,12 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
 const PUBLIC_PATHS = new Set([
   "/login",
   "/enroll",
+  "/student-register",
   "/api/auth/login",
   "/api/auth/logout",
   "/api/health",
   "/api/public/enroll",
+  "/api/public/student-register",
 ]);
 
 export async function proxy(request: NextRequest) {
@@ -33,7 +35,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (PUBLIC_PATHS.has(pathname)) {
+  if (PUBLIC_PATHS.has(pathname) || pathname.startsWith("/api/public/")) {
     return NextResponse.next();
   }
 

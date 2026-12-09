@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -75,14 +74,11 @@ export function CategoriesSettingsPanel({
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
             <Plus className="h-4 w-4 text-brand-700" aria-hidden="true" />
-            Add New Category
+            Add Category
           </CardTitle>
-          <CardDescription>
-            Create categories for Credit receipts, Debit vouchers, or Purchases (you can also add categories inline while recording transactions)
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -153,16 +149,11 @@ export function CategoriesSettingsPanel({
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Tag className="h-4 w-4 text-brand-700" aria-hidden="true" />
-              Category Directory ({filtered.length})
-            </CardTitle>
-            <CardDescription>
-              Filter by Credit, Debit, or Purchase to edit codes, names, or colors
-            </CardDescription>
-          </div>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Tag className="h-4 w-4 text-brand-700" aria-hidden="true" />
+            Categories ({filtered.length})
+          </CardTitle>
 
           <div className="relative w-full sm:w-64">
             <Search

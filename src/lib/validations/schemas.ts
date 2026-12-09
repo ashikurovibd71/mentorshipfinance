@@ -257,6 +257,163 @@ export const settingsSchema = z.object({
     .optional()
     .or(z.literal(""))
     .nullable(),
+  activeCourierProvider: z
+    .enum(["steadfast", "pathao", "redx", "paperfly"])
+    .optional(),
+  autoDispatchOnScan: z.boolean().optional(),
+  courierConfigs: z
+    .object({
+      steadfast: z
+        .object({
+          sandbox: z.boolean().optional(),
+          apiKey: z.string().trim().max(255).optional(),
+          secretKey: z.string().trim().max(255).optional(),
+          deliveryType: z.union([z.literal(0), z.literal(1)]).optional(),
+        })
+        .optional(),
+      pathao: z
+        .object({
+          sandbox: z.boolean().optional(),
+          clientId: z.string().trim().max(255).optional(),
+          clientSecret: z.string().trim().max(255).optional(),
+          username: z.string().trim().max(255).optional(),
+          password: z.string().trim().max(255).optional(),
+          storeId: z.string().trim().max(60).optional(),
+          deliveryType: z.coerce.number().int().optional(),
+          itemType: z.coerce.number().int().optional(),
+        })
+        .optional(),
+      redx: z
+        .object({
+          sandbox: z.boolean().optional(),
+          accessToken: z.string().trim().max(1000).optional(),
+          pickupStoreId: z.string().trim().max(60).optional(),
+          defaultAreaId: z.string().trim().max(60).optional(),
+          defaultAreaName: z.string().trim().max(120).optional(),
+        })
+        .optional(),
+      paperfly: z
+        .object({
+          sandbox: z.boolean().optional(),
+          username: z.string().trim().max(255).optional(),
+          password: z.string().trim().max(255).optional(),
+          paperflyKey: z.string().trim().max(255).optional(),
+          storeName: z.string().trim().max(160).optional(),
+          deliveryOption: z.enum(["regular", "express"]).optional(),
+          productSizeWeight: z.string().trim().max(60).optional(),
+        })
+        .optional(),
+    })
+    .optional()
+    .nullable(),
+});
+
+export const bookImageUploadSchema = z.object({
+  fileName: z.string().trim().min(1).max(255),
+  mimeType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+  fileSize: z.number().int().positive().max(5 * 1024 * 1024),
+  contentBase64: z.string().min(1),
+});
+
+export const bookSchema = z.object({
+  labelCode: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .or(z.literal(""))
+    .transform((v) => (v ? v.toUpperCase() : "")),
+  title: z.string().trim().min(2, "Book title is required").max(200),
+  author: z.string().trim().max(150).optional().or(z.literal("")).nullable(),
+  subject: z.string().trim().max(120).optional().or(z.literal("")).nullable(),
+  weightKg: z
+    .string()
+    .trim()
+    .default("0.50")
+    .refine(
+      (val) => /^\d+(\.\d{1,2})?$/.test(val) && Number(val) > 0,
+      { message: "Weight (kg) must be a positive number" }
+    ),
+  unitPrice: nonNegativeMoneySchema.default("0.00"),
+  imageUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
+  imageUpload: bookImageUploadSchema.optional().nullable(),
+  removeImage: z.boolean().optional(),
+  notes: z.string().trim().max(2000).optional().or(z.literal("")).nullable(),
+  isActive: z.boolean().optional().default(true),
+});
+
+export const scanBarcodeSchema = z.object({
+  barcode: z.string().trim().min(1, "Scan or enter a book barcode").max(140),
+  autoDispatch: z.boolean().optional(),
+});
+
+export const studentSchema = z.object({
+  studentCode: z.string().trim().max(60).optional().or(z.literal("")).nullable(),
+  name: z.string().trim().min(2, "Student name is required").max(150),
+  phone: z
+    .string()
+    .trim()
+    .min(10, "Valid 11-digit mobile number is required")
+    .max(30),
+  altPhone: z.string().trim().max(30).optional().or(z.literal("")).nullable(),
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid student email address")
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
+  address: z.string().trim().min(4, "Delivery address is required").max(500),
+  district: z.string().trim().max(100).optional().or(z.literal("")).nullable(),
+  thana: z.string().trim().max(100).optional().or(z.literal("")).nullable(),
+  cityId: z.coerce.number().int().positive().optional().nullable(),
+  zoneId: z.coerce.number().int().positive().optional().nullable(),
+  areaId: z.coerce.number().int().positive().optional().nullable(),
+  bookLabel: z
+    .string()
+    .trim()
+    .min(2, "Book label is required")
+    .max(80)
+    .transform((v) => v.toUpperCase()),
+  codAmount: nonNegativeMoneySchema.default("0.00"),
+  dispatchStatus: z
+    .enum(["pending", "booked", "delivered", "failed", "cancelled"])
+    .optional()
+    .default("pending"),
+  notes: z.string().trim().max(2000).optional().or(z.literal("")).nullable(),
+});
+
+export const bulkStudentsSchema = z.object({
+  students: z.array(studentSchema).min(1).max(500),
+});
+
+export const publicStudentRegisterSchema = z.object({
+  token: z.string().min(10, "Registration link token is missing or invalid"),
+  bookId: z.string().uuid("Please select a valid book"),
+  name: z.string().trim().min(2, "Full name is required").max(150),
+  phone: z
+    .string()
+    .trim()
+    .min(10, "Valid 11-digit mobile number is required")
+    .max(30),
+  altPhone: z.string().trim().max(30).optional().or(z.literal("")).nullable(),
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
+  address: z.string().trim().min(4, "Delivery address is required").max(500),
+  district: z.string().trim().max(100).optional().or(z.literal("")).nullable(),
+  thana: z.string().trim().max(100).optional().or(z.literal("")).nullable(),
+  notes: z.string().trim().max(2000).optional().or(z.literal("")).nullable(),
 });
 
 export const changePasswordSchema = z.object({

@@ -13,6 +13,7 @@ import {
   Receipt,
   ShoppingBag,
   Package,
+  Truck,
   BarChart3,
   Settings,
   LogOut,
@@ -35,6 +36,7 @@ const NAV_ITEMS = [
   { href: "/payments", label: "Payment History", icon: Receipt },
   { href: "/purchases", label: "Purchases", icon: ShoppingBag },
   { href: "/assets", label: "Assets", icon: Package },
+  { href: "/books-dispatch", label: "Books & Dispatch", icon: Truck },
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

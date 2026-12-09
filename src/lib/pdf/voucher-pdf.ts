@@ -348,6 +348,9 @@ export async function downloadTableReportPdf(params: {
   rows: Array<Array<string | number>>;
   summaryLines?: Array<[string, string]>;
   filename: string;
+  companyName?: string;
+  tagline?: string;
+  includeSignature?: boolean;
 }) {
   const { JsPDF, autoTable } = await loadPdfLibs();
   const doc = new JsPDF({ unit: "mm", format: "a4" });
@@ -355,7 +358,9 @@ export async function downloadTableReportPdf(params: {
     doc,
     params.title,
     `RPT-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`,
-    params.subtitle || new Date().toLocaleDateString("en-GB")
+    params.subtitle || new Date().toLocaleDateString("en-GB"),
+    params.companyName || "Mentorship Finance",
+    params.tagline || "EdTech Accounting & Financial Management"
   );
 
   let nextY = 54;
@@ -380,5 +385,71 @@ export async function downloadTableReportPdf(params: {
     body: params.rows,
   });
 
+  if (params.includeSignature) {
+    const finalY =
+      (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
+        ?.finalY ?? 175;
+    addSignatureFooter(doc, finalY);
+  }
+
   doc.save(`${params.filename}.pdf`);
+}
+
+export interface DeliveryInvoicePdfData {
+  invoiceNo: string;
+  createdAt: string;
+  courierProvider: string;
+  courierStatus: string;
+  consignmentId?: string | null;
+  trackingCode?: string | null;
+  recipientName: string;
+  recipientPhone: string;
+  recipientAddress: string;
+  bookTitle: string;
+  bookLabel: string;
+  scannedBarcode?: string | null;
+  codAmount: string;
+  companyName?: string;
+  tagline?: string;
+}
+
+export async function downloadDeliveryInvoicePdf(d: DeliveryInvoicePdfData) {
+  const { JsPDF, autoTable } = await loadPdfLibs();
+  const doc = new JsPDF({ unit: "mm", format: "a4" });
+  addBrandingHeader(
+    doc,
+    "Book Dispatch Invoice",
+    d.invoiceNo,
+    formatDateDisplay(d.createdAt.slice(0, 10)),
+    d.companyName || "Mentorship Finance",
+    d.tagline || "Book Inventory & Auto Courier Dispatch"
+  );
+
+  autoTable(doc, {
+    startY: 54,
+    theme: "grid",
+    headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold" },
+    styles: { fontSize: 10, cellPadding: 3.5 },
+    head: [["Dispatch / Courier Details", "Value"]],
+    body: [
+      ["Invoice No", d.invoiceNo],
+      ["Courier Partner", d.courierProvider.toUpperCase()],
+      ["Courier Status", d.courierStatus.replace(/_/g, " ").toUpperCase()],
+      ["Tracking Code", d.trackingCode || "-"],
+      ["Consignment ID", d.consignmentId || "-"],
+      ["Recipient Name", d.recipientName],
+      ["Recipient Phone", d.recipientPhone],
+      ["Delivery Address", d.recipientAddress],
+      ["Book Title", d.bookTitle],
+      ["Book Label (SKU)", d.bookLabel],
+      ["Scanned Serial Barcode", d.scannedBarcode || d.bookLabel],
+      ["COD Amount", Number(d.codAmount || 0) > 0 ? formatCurrency(d.codAmount, "BDT ") : "0.00 (Prepaid / Free)"],
+    ],
+  });
+
+  const finalY =
+    (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
+      ?.finalY ?? 175;
+  addSignatureFooter(doc, finalY);
+  doc.save(`${d.invoiceNo}.pdf`);
 }

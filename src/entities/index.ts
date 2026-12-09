@@ -27,3 +27,10 @@ export type {
 export { AuditLog } from "./AuditLog";
 export type { AuditAction } from "./AuditLog";
 export { CompanySetting } from "./CompanySetting";
+export { Book } from "./Book";
+export { BookScanLog } from "./BookScanLog";
+export type { BookScanActionType } from "./BookScanLog";
+export { Student } from "./Student";
+export type { StudentDispatchStatus } from "./Student";
+export { Delivery } from "./Delivery";
+export type { DeliveryStatus } from "./Delivery";

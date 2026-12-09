@@ -5,11 +5,15 @@ import type {
   AssetAudit,
   Attachment,
   AuditLog,
+  Book,
+  BookScanLog,
   CompanySetting,
+  Delivery,
   Employee,
   EmployeePayment,
   FinancialAccount,
   Purchase,
+  Student,
   Transaction,
   TransactionCategory,
   User,
@@ -31,7 +35,12 @@ export interface DatabaseBackupSnapshot {
   counts: Record<string, number>;
   totalRecords: number;
   tables: {
-    companySettings: Array<Omit<CompanySetting, "smtpPass"> & { hasSmtpPass: boolean }>;
+    companySettings: Array<
+      Omit<CompanySetting, "smtpPass" | "courierConfigs"> & {
+        hasSmtpPass: boolean;
+        hasCourierConfigs: boolean;
+      }
+    >;
     users: Array<Omit<User, "passwordHash">>;
     accounts: FinancialAccount[];
     categories: TransactionCategory[];
@@ -41,6 +50,10 @@ export interface DatabaseBackupSnapshot {
     purchases: Purchase[];
     assets: Asset[];
     assetAudits: AssetAudit[];
+    books: Book[];
+    bookScanLogs: BookScanLog[];
+    students: Student[];
+    deliveries: Delivery[];
     attachments: Array<Omit<Attachment, "contentBase64">>;
     auditLogs: AuditLog[];
   };
@@ -79,6 +92,10 @@ export async function buildDatabaseBackupSnapshot(
     purchases,
     assets,
     assetAudits,
+    books,
+    bookScanLogs,
+    students,
+    deliveries,
     attachments,
     auditLogs,
   ] = await Promise.all([
@@ -106,6 +123,12 @@ export async function buildDatabaseBackupSnapshot(
     ds
       .getRepository<AssetAudit>(TABLES.AssetAudit)
       .find({ order: { auditDate: "DESC", createdAt: "DESC" } }),
+    ds.getRepository<Book>(TABLES.Book).find({ order: { labelCode: "ASC" } }),
+    ds
+      .getRepository<BookScanLog>(TABLES.BookScanLog)
+      .find({ order: { createdAt: "DESC" } }),
+    ds.getRepository<Student>(TABLES.Student).find({ order: { createdAt: "DESC" } }),
+    ds.getRepository<Delivery>(TABLES.Delivery).find({ order: { createdAt: "DESC" } }),
     ds
       .getRepository<Attachment>(TABLES.Attachment)
       .createQueryBuilder("a")
@@ -129,10 +152,13 @@ export async function buildDatabaseBackupSnapshot(
       .find({ order: { createdAt: "DESC" } }),
   ]);
 
-  const companySettings = rawSettings.map(({ smtpPass, ...rest }) => ({
-    ...rest,
-    hasSmtpPass: Boolean(smtpPass),
-  }));
+  const companySettings = rawSettings.map(
+    ({ smtpPass, courierConfigs, ...rest }) => ({
+      ...rest,
+      hasSmtpPass: Boolean(smtpPass),
+      hasCourierConfigs: Boolean(courierConfigs),
+    })
+  );
 
   const users = rawUsers.map((user) => ({
     id: user.id,
@@ -156,6 +182,10 @@ export async function buildDatabaseBackupSnapshot(
     purchases: purchases.length,
     assets: assets.length,
     assetAudits: assetAudits.length,
+    books: books.length,
+    bookScanLogs: bookScanLogs.length,
+    students: students.length,
+    deliveries: deliveries.length,
     attachments: attachments.length,
     auditLogs: auditLogs.length,
   };
@@ -181,6 +211,10 @@ export async function buildDatabaseBackupSnapshot(
       purchases,
       assets,
       assetAudits,
+      books,
+      bookScanLogs,
+      students,
+      deliveries,
       attachments,
       auditLogs,
     },

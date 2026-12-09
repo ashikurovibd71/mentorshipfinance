@@ -11,4 +11,8 @@ export const TABLES = {
   Attachment: "attachments",
   AuditLog: "audit_logs",
   CompanySetting: "company_settings",
+  Book: "books",
+  BookScanLog: "book_scan_logs",
+  Student: "students",
+  Delivery: "deliveries",
 } as const;

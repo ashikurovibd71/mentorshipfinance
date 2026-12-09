@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -47,29 +46,24 @@ export function EmailBackupPanel({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
       {/* Gmail SMTP & Invoice Email Settings */}
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-base">
               <Mail className="h-4 w-4 text-brand-700" aria-hidden="true" />
-              Gmail SMTP &amp; Invoice Email Settings
+              Email (SMTP)
             </CardTitle>
             <Badge
               variant={
                 settings.hasSmtpPass && settings.smtpUser ? "income" : "warning"
               }
             >
-              {settings.hasSmtpPass && settings.smtpUser
-                ? "Configured"
-                : "Needs Setup"}
+              {settings.hasSmtpPass && settings.smtpUser ? "Ready" : "Setup Needed"}
             </Badge>
           </div>
-          <CardDescription>
-            Send teacher &amp; employee payment invoices with A4 PDF attachments automatically via Gmail SMTP
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={onSaveSmtp} className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
               <input
                 id="smtp-enabled"
                 type="checkbox"
@@ -77,13 +71,10 @@ export function EmailBackupPanel({
                 onChange={(e) =>
                   onChange({ ...settings, smtpEnabled: e.target.checked })
                 }
-                className="mt-1 h-4 w-4 accent-brand-700"
+                className="h-4 w-4 accent-brand-700"
               />
-              <label htmlFor="smtp-enabled" className="text-sm text-slate-700">
-                <strong>Enable Automatic Employee Invoice Emails</strong>
-                <span className="block text-xs text-slate-500">
-                  Automatically sends a PDF invoice email whenever a payment is recorded for a teacher or employee with an email address.
-                </span>
+              <label htmlFor="smtp-enabled" className="text-sm font-medium text-slate-700">
+                Auto-send invoice &amp; tracking emails
               </label>
             </div>
 
@@ -191,14 +182,14 @@ export function EmailBackupPanel({
 
             <div className="flex justify-end">
               <Button type="submit" disabled={savingSmtp}>
-                {savingSmtp ? "Saving SMTP..." : "Save SMTP Settings"}
+                {savingSmtp ? "Saving..." : "Save SMTP"}
               </Button>
             </div>
           </form>
 
           <div className="border-t border-slate-100 pt-4">
             <Label htmlFor="smtp-test-email" className="text-xs">
-              Verify Connection — Send Test Email
+              Test Connection
             </Label>
             <div className="mt-1.5 flex flex-wrap gap-2">
               <Input
@@ -216,23 +207,20 @@ export function EmailBackupPanel({
                 disabled={testingSmtp}
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
-                {testingSmtp ? "Sending..." : "Send Test Email"}
+                {testingSmtp ? "Sending..." : "Test Email"}
               </Button>
             </div>
-            <p className="mt-2 text-xs text-slate-500">
-              Inbox deliverability: Reply-To and Message-ID headers automatically align with your Gmail sender domain. For maximum inbox placement at scale, use a Google Workspace domain with SPF, DKIM, and DMARC configured.
-            </p>
           </div>
         </CardContent>
       </Card>
 
       {/* Daily Automatic Backup */}
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-base">
               <Database className="h-4 w-4 text-brand-700" aria-hidden="true" />
-              Daily Automatic Backup (10:00 PM BDT)
+              Daily Backup
             </CardTitle>
             <Badge
               variant={(settings.backupEnabled ?? true) ? "income" : "default"}
@@ -240,13 +228,10 @@ export function EmailBackupPanel({
               {(settings.backupEnabled ?? true) ? "Active" : "Paused"}
             </Badge>
           </div>
-          <CardDescription>
-            Automatically exports all finance &amp; asset audit data every night at 10:00 PM Bangladesh Standard Time (Asia/Dhaka) and emails the sanitized JSON snapshot.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={onSaveBackup} className="space-y-4">
-            <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
               <input
                 id="backup-enabled"
                 type="checkbox"
@@ -254,13 +239,10 @@ export function EmailBackupPanel({
                 onChange={(e) =>
                   onChange({ ...settings, backupEnabled: e.target.checked })
                 }
-                className="mt-1 h-4 w-4 accent-brand-700"
+                className="h-4 w-4 accent-brand-700"
               />
-              <label htmlFor="backup-enabled" className="text-sm text-slate-700">
-                <strong>Enable Daily 10:00 PM BDT Backup</strong>
-                <span className="block text-xs text-slate-500">
-                  Runs every day at 22:00 Asia/Dhaka (16:00 UTC) via Vercel Cron and local Node scheduler.
-                </span>
+              <label htmlFor="backup-enabled" className="text-sm font-medium text-slate-700">
+                Daily automatic backup (10:00 PM BDT)
               </label>
             </div>
 
@@ -277,15 +259,12 @@ export function EmailBackupPanel({
                   onChange({ ...settings, backupEmail: e.target.value })
                 }
               />
-              <p className="mt-1 text-xs text-slate-500">
-                Daily JSON backups will be sent as an email attachment using your Gmail SMTP configuration.
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-brand-700" aria-hidden="true" />
-                Last Backup:{" "}
+                Last:{" "}
                 <strong className="text-slate-900">
                   {settings.lastBackupAt
                     ? new Intl.DateTimeFormat("en-GB", {
@@ -297,7 +276,7 @@ export function EmailBackupPanel({
                 </strong>
               </span>
               <Button type="submit" size="sm" disabled={savingBackup}>
-                {savingBackup ? "Saving..." : "Save Backup Settings"}
+                {savingBackup ? "Saving..." : "Save Backup"}
               </Button>
             </div>
           </form>
@@ -310,14 +289,14 @@ export function EmailBackupPanel({
               disabled={runningBackup}
             >
               <Send className="h-4 w-4" aria-hidden="true" />
-              {runningBackup ? "Backing up..." : "Run Backup & Email Now"}
+              {runningBackup ? "Backing up..." : "Backup Now"}
             </Button>
             <a
               href="/api/settings/backup"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download JSON Backup
+              Download JSON
             </a>
           </div>
         </CardContent>
